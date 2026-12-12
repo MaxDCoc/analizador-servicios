@@ -34,7 +34,7 @@ Casos que el diseño implica, que ninguna prueba natural cubre y que más probab
 
 ---
 
-### Tarea 1: Proyecto, formato común y montos
+### Task 1: Proyecto, formato común y montos
 
 **Archivos:**
 - Crear: `pyproject.toml`, `.gitignore`, `src/servicios/__init__.py`
@@ -125,7 +125,7 @@ git add -A
 git commit -m "feat: formato común y lectura de montos"
 ```
 
-### Tarea 2: Repositorio SQLite
+### Task 2: Repositorio SQLite
 
 **Archivos:**
 - Crear: `src/servicios/repositorio.py`
@@ -196,7 +196,7 @@ git add -A
 git commit -m "feat: repositorio SQLite"
 ```
 
-### Tarea 3: Fuentes, lectores y carga
+### Task 3: Fuentes, lectores y carga
 
 **Archivos:**
 - Crear: `src/servicios/fuentes/__init__.py`, `src/servicios/fuentes/archivo.py`
@@ -289,7 +289,7 @@ git add -A
 git commit -m "feat: carga de documentos con lectores enchufables"
 ```
 
-### Tarea 4: Análisis A, por qué subió
+### Task 4: Análisis A, por qué subió
 
 **Archivos:**
 - Crear: `src/servicios/analisis/__init__.py`, `src/servicios/analisis/aumento.py`
@@ -358,7 +358,7 @@ git add -A
 git commit -m "feat: análisis de por qué subió una factura o un pago"
 ```
 
-### Tarea 5: Vínculo entre pago y factura
+### Task 5: Vínculo entre pago y factura
 
 **Archivos:**
 - Crear: `src/servicios/analisis/vinculo.py`
@@ -400,7 +400,7 @@ git add -A
 git commit -m "feat: vínculo entre pagos y facturas"
 ```
 
-### Tarea 6: Análisis B, reglas
+### Task 6: Análisis B, reglas
 
 **Archivos:**
 - Crear: `src/servicios/analisis/reglas.py`
@@ -473,7 +473,7 @@ git add -A
 git commit -m "feat: reglas para detectar cobros raros"
 ```
 
-### Tarea 7: Operaciones del núcleo
+### Task 7: Operaciones del núcleo
 
 Une repositorio, análisis y reglas en las operaciones que usan el server MCP y, más adelante, el panel.
 
@@ -529,7 +529,7 @@ git add -A
 git commit -m "feat: operaciones del núcleo"
 ```
 
-### Tarea 8: Server MCP
+### Task 8: Server MCP
 
 **Archivos:**
 - Crear: `src/servicios/server_mcp.py`, `src/servicios/configuracion.py`
@@ -586,7 +586,7 @@ git add -A
 git commit -m "feat: server MCP"
 ```
 
-### Tarea 9: README y prueba con Claude
+### Task 9: README y prueba con Claude
 
 **Archivos:**
 - Crear: `README.md`
