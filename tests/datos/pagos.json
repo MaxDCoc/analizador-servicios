@@ -1,0 +1,9 @@
+{
+  "formato": "servicios/v1",
+  "pagos": [
+    {"servicio": {"categoria": "celular", "proveedor": "Movistar"},
+     "fecha": "2026-03-10", "monto": "15.000", "medio": "mercado_pago"},
+    {"servicio": {"categoria": "streaming", "proveedor": "Netflix"},
+     "fecha": "2026-03-02", "monto": "10", "medio": "arq", "moneda": "USD", "tipo_cambio": "1.200"}
+  ]
+}
