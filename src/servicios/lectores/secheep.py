@@ -5,14 +5,13 @@ código de cuatro dígitos, a veces seguidos de la fórmula de prorrateo de la t
 obligatorio, falla: una boleta mal leída nunca se carga en silencio.
 """
 
-import io
 import re
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Callable
 
 from servicios.fuentes.archivo import Documento
-from servicios.lectores.base import Duda, ResultadoLectura
+from servicios.lectores.base import Duda, ResultadoLectura, texto_pdf
 from servicios.modelo import Categoria, Concepto, Consumo, Factura, Lectura, Servicio, TipoConcepto
 
 PROVEEDOR = "SECHEEP"
@@ -116,13 +115,6 @@ def leer_texto(texto: str) -> ResultadoLectura:
         emision=emision, vencimiento=vencimiento, total=total, conceptos=conceptos,
         lectura=lectura, consumo=Consumo(consumo, "kWh", anterior, actual), nivel_subsidio=None))
     return r
-
-
-def texto_pdf(doc: Documento) -> str:
-    import pdfplumber
-
-    with pdfplumber.open(io.BytesIO(doc.contenido)) as pdf:
-        return "\n".join((p.extract_text() or "") for p in pdf.pages)
 
 
 class LectorSecheep:

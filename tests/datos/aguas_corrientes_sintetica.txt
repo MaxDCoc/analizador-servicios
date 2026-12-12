@@ -1,0 +1,50 @@
+UNIDAD
+Aguas de Corrientes S.A.
+Av. Falsa 100
+CP 0000 Ciudad
+CUIT Nº 30-00000000-0 CLIENTE
+IVA Resp. Inscripto
+DATOS CLIENTE
+DNI/CUIT: CAT. DE IVA:
+DIRECCIÓN:
+LOCALIDAD:
+INMUEBLE:
+DATOS PROPIETARIO
+Nº DE FACTURA FECHA EMISIÓN PERÍODO
+DETALLE DE CONSUMO
+CONCEPTOS FACTURADOS
+VENCIMIENTO TOTAL A PAGAR $
+99999999
+USUARIO DE PRUEBA
+Calle Falsa 123
+00000000 CONS.FINAL (Dom.)-IB_SP
+0000 - LOCALIDAD
+No se posee información del Propietario
+0000099999999 099999999
+ZNIF-110000010-0099999999 N G 10000 00000 00001
+que sorteamos cada día, de lunes a viernes. FC-0005-00000001 16/10/2026 OCT-2026
+Medidor: X00000000
+Fecha lectura anterior: 04/08/2026
+Lectura anterior: 1474
+Fecha ultima lectura: 02/10/2026
+Ultima lectura: 1490
+Consumo mensual facturado (m3): 8.0
+Consumo promedio mensual (m3): 8
+COMPROBANTES VENCIDOSADEUDADOS
+Valor del m3 de agua (sin impuestos): $835,4419
+FECHA COMPROBANTE MONTO
+A12 - Agua (Medido)
+Cargo Fijo $3.790,62
+Consumo $10.108,84
+C12 - Servicio Cloacal $10.108,85
+Ord.Munic.N.2226/24 $416,67
+Ord.Munc.2289/25 $455,80
+TOTAL $ 0,00
+El monto adeudado no incluye recargo por mora
+CONVENIO DE PAGO
+No se posee plan de pago
+03/11/2026 24.880,78
+Canales oficiales de comunicación
+B OCT-2026
+CESP VTO21/10/2026 xxxxxxx,xx
+LIQ.B-00-0000-0000000

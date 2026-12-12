@@ -2,6 +2,7 @@
 
 from servicios.lectores.base import Lector
 from servicios.lectores.json_comun import LectorJsonComun
+from servicios.lectores.aguas_corrientes import LectorAguasCorrientes
 from servicios.lectores.secheep import LectorSecheep
 
-LECTORES: list[Lector] = [LectorJsonComun(), LectorSecheep()]
+LECTORES: list[Lector] = [LectorJsonComun(), LectorSecheep(), LectorAguasCorrientes()]

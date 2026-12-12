@@ -103,6 +103,7 @@ El server lee las boletas PDF de los proveedores que ya tienen lector, y cualqui
 |---|---|
 | SECHEEP (luz) | Listo (boletas PDF) |
 | SAMEEP (agua) | Próximo |
+| Aguas de Corrientes (agua y cloacas) | Listo (boletas PDF) |
 | Claro (internet + Prime Video) | Pendiente |
 | Mercado Pago (movimientos) | Pendiente |
 | ARQ (movimientos) | Pendiente |
