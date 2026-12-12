@@ -40,7 +40,7 @@ Solo un cobro duplicado el mismo día, con dos números de operación distintos,
 Necesitás [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone <url-del-repo>
+git clone https://github.com/MaxDCoc/analizador-servicios.git
 cd analizador-servicios
 uv sync
 ```
