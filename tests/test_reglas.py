@@ -103,6 +103,24 @@ def test_concepto_nuevo_dispara_y_excluye_recargo():
     assert _tipos([_f(1, 2), _con_recargo(_f(2, 3))]) == []
 
 
+def test_credito_a_favor_no_es_concepto_nuevo():
+    # una devolución o un subsidio nuevo baja la factura: no hay nada que reclamar
+    devolucion = Concepto("DEV. VAD DEC.N°2380/2026", TipoConcepto.BONIFICACION, Decimal("-795.93"))
+    actual = _f(2, 2)
+    actual = replace(actual, conceptos=actual.conceptos + (devolucion,), total=actual.total + devolucion.monto)
+    assert _tipos([_f(1, 1), actual]) == []
+
+
+def test_hallazgo_nombra_la_factura_por_el_mes_en_que_cierra():
+    # SECHEEP llama "09/2026" a la boleta que va del 19/08 al 17/09
+    tasa = Concepto("Tasa alumbrado", TipoConcepto.IMPUESTO, Decimal("300"))
+    anterior = replace(_f(1, 1), periodo_desde=date(2026, 7, 19), periodo_hasta=date(2026, 8, 18))
+    actual = replace(_f(2, 2), periodo_desde=date(2026, 8, 19), periodo_hasta=date(2026, 9, 17))
+    actual = replace(actual, conceptos=actual.conceptos + (tasa,), total=actual.total + tasa.monto)
+    [h] = _hallazgos([anterior, actual])
+    assert "de 09/2026" in h.descripcion
+
+
 def test_clave_de_concepto_nuevo_no_depende_de_las_facturas():
     # si después se carga un mes intermedio, el mismo concepto conserva su clave
     tasa = Concepto("Tasa alumbrado", TipoConcepto.IMPUESTO, Decimal("300"))

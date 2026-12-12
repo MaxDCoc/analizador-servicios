@@ -46,7 +46,8 @@ def _fecha(d: date) -> str:
 
 
 def _periodo(f: Factura) -> str:
-    return f.periodo_desde.strftime("%m/%Y")
+    """El mes en que cierra el período: el mismo que usan el proveedor y las herramientas."""
+    return f.periodo_hasta.strftime("%m/%Y")
 
 
 def _clave(tipo: str, *ids: int) -> str:
@@ -114,7 +115,7 @@ def concepto_nuevo(ctx: Contexto) -> list[Hallazgo]:
     for anterior, actual in _consecutivas(ctx.facturas):
         antes = {normalizar_concepto(c) for c in anterior.conceptos}
         nuevos = [c for c in actual.conceptos
-                  if c.tipo != TipoConcepto.RECARGO and normalizar_concepto(c) not in antes]
+                  if c.tipo != TipoConcepto.RECARGO and c.monto > 0 and normalizar_concepto(c) not in antes]
         if not nuevos:
             continue
         lista = ", ".join(f"{c.descripcion} ({pesos(c.monto)})" for c in nuevos)

@@ -97,12 +97,12 @@ La carpeta `ejemplos/` tiene datos inventados. Con el server conectado, pedile a
 
 ## Proveedores
 
-Hoy el server lee documentos en el **formato común** (JSON `servicios/v1`, ver `ejemplos/`). Los lectores de PDF se suman uno por proveedor, sin tocar el análisis:
+El server lee las boletas PDF de los proveedores que ya tienen lector, y cualquier dato en el **formato común** (JSON `servicios/v1`, ver `ejemplos/`). Los lectores se suman uno por proveedor, sin tocar el análisis:
 
 | Proveedor | Estado |
 |---|---|
-| SECHEEP (luz) | Próximo |
-| SAMEEP (agua) | Pendiente |
+| SECHEEP (luz) | Listo (boletas PDF) |
+| SAMEEP (agua) | Próximo |
 | Claro (internet + Prime Video) | Pendiente |
 | Mercado Pago (movimientos) | Pendiente |
 | ARQ (movimientos) | Pendiente |
