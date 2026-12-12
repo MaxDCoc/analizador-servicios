@@ -1,0 +1,43 @@
+¡Hola, Usuario!
+Este es tu resumen de octubre Tarjeta de crédito
+Total a pagar Fecha de cierre
+$ 59.71000 5 de octubre
+US$ 000
+Fecha de vencimiento
+El mínimo a pagar es$ 10.00000 13 de octubre
+Consolidado
+Saldo del periodo anterior $ 0,00
+Consumos $ 60.710,00 US$ 0,00
+Impuestos e intereses $ 0,00
+Pagos anticipados $ 0,00 US$ 0,00
+Ajustes y reembolsos -$ 1.000,00 US$ 0,00
+Total a pagar $ 59.710,00 US$ 0,00
+
+DETALLE DE MOVIMIENTOS
+Composición del saldo del periodo anterior
+Fecha Descripción Pesos Dólares
+5/sep Total a pagar del periodo anterior $ 10.000,00
+7/sep Pago del resumen -$ 10.000,00
+Subtotal $ 0,00 US$ 0,00
+Consumos
+Con tarjeta virtual
+Fecha Descripción Cuota Operación Pesos Dólares
+20/dic MERPAGO*TIENDAINVENTADA 10 de 12 111111 $ 5.000,00
+7/sep MERPAGO*OTRACOSA 1 de 2 222222 $ 7.500,00
+24/sep MERPAGO*MOVISAPPMOVIL 333333 $ 42.720,00
+4/oct MERPAGO*MELI 444444 $ 3.490,00
+4/oct Transferencia para MERPAGO*PERSONAINVENTADA 555555 $ 2.000,00
+Subtotal $ 60.710,00 US$ 0,00
+Impuestos e intereses
+No tenés impuestos ni intereses
+Ajustes y reembolsos
+Fecha Descripción Cuota Operación Pesos Dólares
+15/sep Reembolso de MERPAGO*OTRACOSA 666666 -$ 1.000,00
+Subtotal -$ 1.000,00 US$ 0,00
+Total a pagar $ 59.710,00 US$ 0,00
+
+INFORMACIÓN ADICIONAL
+Ciclo de facturación
+Cierre anterior 5 de septiembre Vencimiento anterior 10 de septiembre
+Cierre actual 5 de octubre Vencimiento actual 13 de octubre
+Fue emitido por MercadoLibre S.R.L., con CUIT N° 30-70308853-4, y con domicilio inventado.

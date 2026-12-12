@@ -8,12 +8,11 @@ siguiente.
 
 import re
 from datetime import datetime
-from decimal import Decimal
 from typing import Callable
 
 from servicios.fuentes.archivo import Documento
-from servicios.lectores.base import Duda, ResultadoLectura, texto_pdf
-from servicios.modelo import Categoria, MedioPago, Pago, Servicio
+from servicios.lectores.base import Duda, ResultadoLectura, servicio_por_comercio, texto_pdf
+from servicios.modelo import MedioPago, Pago, Servicio
 from servicios.montos import parsear_monto
 
 _FIRMAS = ("RESUMEN DE CUENTA", "Mercado Libre S.R.L.")
@@ -23,31 +22,12 @@ _MOVIMIENTO = re.compile(rf"^(\d\d-\d\d-\d{{4}}) ?(.*?) ?(\d{{9,}}) \$ ({_MONTO}
 # Pagos que no son a un servicio, aunque empiecen con "Pago".
 _NO_SERVICIOS = ("Pago con QR", "Pago en tienda", "Pago de resumen", "Pago de transporte")
 
-# Comercio en la descripción → servicio. Se suma uno nuevo agregando una línea.
-_PROVEEDORES = [
-    (r"\bMovistar\b", Categoria.CELULAR, "Movistar"),
-    (r"\bClaro\b", Categoria.INTERNET, "Claro"),
-    (r"\bSECHEEP\b", Categoria.LUZ, "SECHEEP"),
-    (r"\bDPEC\b", Categoria.LUZ, "DPEC"),
-    (r"\bSAMEEP\b", Categoria.AGUA, "SAMEEP"),
-    (r"Aguas de Corrientes", Categoria.AGUA, "Aguas de Corrientes"),
-    (r"\bNetflix", Categoria.STREAMING, "Netflix"),
-    (r"\bSpotify", Categoria.STREAMING, "Spotify"),
-    (r"\bDisney", Categoria.STREAMING, "Disney+"),
-    (r"\bYouTube", Categoria.STREAMING, "YouTube Premium"),
-    (r"\bGoogle", Categoria.ALMACENAMIENTO, "Google One"),
-]
-
-
 def servicio_de(descripcion: str) -> Servicio | None:
     """El servicio al que va un pago, o None si el movimiento no es un pago a un servicio conocido."""
     d = " ".join(descripcion.split())
     if not d.startswith("Pago ") or d.startswith(_NO_SERVICIOS):
         return None
-    for patron, categoria, proveedor in _PROVEEDORES:
-        if re.search(patron, d, re.IGNORECASE):
-            return Servicio(categoria, proveedor)
-    return None
+    return servicio_por_comercio(d)
 
 
 def _descripcion(lineas: list[str], i: int, en_linea: str) -> str:

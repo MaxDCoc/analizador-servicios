@@ -106,6 +106,7 @@ El server lee las boletas PDF de los proveedores que ya tienen lector, y cualqui
 | Aguas de Corrientes (agua y cloacas) | Listo (boletas PDF) |
 | Claro (internet + Prime Video) | Pendiente |
 | Mercado Pago (resumen de cuenta PDF) | Listo: toma los pagos a servicios conocidos |
+| Tarjeta de crédito Mercado Pago (resumen PDF) | Listo: toma los pagos a servicios conocidos |
 | ARQ (movimientos) | Pendiente |
 
 ### Formato común

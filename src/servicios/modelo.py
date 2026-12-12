@@ -37,6 +37,7 @@ class Lectura(StrEnum):
 class MedioPago(StrEnum):
     MERCADO_PAGO = "mercado_pago"
     ARQ = "arq"
+    TARJETA = "tarjeta"
     MANUAL = "manual"
     OTRO = "otro"
 

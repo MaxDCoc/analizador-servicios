@@ -1,11 +1,12 @@
 """Interfaz común de los lectores: uno por proveedor o formato."""
 
 import io
+import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
 from servicios.fuentes.archivo import Documento
-from servicios.modelo import Factura, Pago
+from servicios.modelo import Categoria, Factura, Pago, Servicio
 
 
 @dataclass(frozen=True)
@@ -35,3 +36,28 @@ def texto_pdf(doc: Documento) -> str:
 
     with pdfplumber.open(io.BytesIO(doc.contenido)) as pdf:
         return "\n".join((p.extract_text() or "") for p in pdf.pages)
+
+
+# Comercio en la descripción → servicio. Se suma uno nuevo agregando una línea.
+_PROVEEDORES = [
+    (r"\bMovistar\b|MOVISAPP", Categoria.CELULAR, "Movistar"),
+    (r"\bClaro\b", Categoria.INTERNET, "Claro"),
+    (r"\bSECHEEP\b", Categoria.LUZ, "SECHEEP"),
+    (r"\bDPEC\b", Categoria.LUZ, "DPEC"),
+    (r"\bSAMEEP\b", Categoria.AGUA, "SAMEEP"),
+    (r"Aguas de Corrientes", Categoria.AGUA, "Aguas de Corrientes"),
+    (r"\bNetflix", Categoria.STREAMING, "Netflix"),
+    (r"\bSpotify", Categoria.STREAMING, "Spotify"),
+    (r"\bDisney", Categoria.STREAMING, "Disney+"),
+    (r"\bYouTube", Categoria.STREAMING, "YouTube Premium"),
+    (r"\bGoogle", Categoria.ALMACENAMIENTO, "Google One"),
+    (r"\*MELI\b", Categoria.OTRO, "Mercado Libre (MELI)"),
+]
+
+
+def servicio_por_comercio(descripcion: str) -> Servicio | None:
+    """El servicio conocido que nombra la descripción de un movimiento, o None."""
+    for patron, categoria, proveedor in _PROVEEDORES:
+        if re.search(patron, descripcion, re.IGNORECASE):
+            return Servicio(categoria, proveedor)
+    return None
