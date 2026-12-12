@@ -37,7 +37,7 @@ def _hallazgos(facturas=(), pagos=(), hoy=HOY, **kw):
 def test_cobro_duplicado_mismo_dia_es_probable_error():
     [h] = _hallazgos(pagos=[_p(1, date(2026, 3, 10)), _p(2, date(2026, 3, 10))])
     assert (h.tipo, h.gravedad) == ("cobro_duplicado", Gravedad.PROBABLE_ERROR)
-    assert "Movistar" in h.descripcion and "$15.000" in h.descripcion
+    assert h.descripcion == "Dos pagos de $15.000 a Movistar el mismo día, el 10/03/2026."
 
 
 def test_cobro_duplicado_a_3_dias_es_para_revisar():

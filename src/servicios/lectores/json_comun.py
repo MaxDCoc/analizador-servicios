@@ -63,5 +63,6 @@ class LectorJsonComun:
             r.pagos.append(Pago(
                 servicio=_servicio(d["servicio"]), fecha=date.fromisoformat(d["fecha"]),
                 monto=parsear_monto(d["monto"]), medio=MedioPago(d["medio"]),
-                moneda=d.get("moneda", "ARS"), tipo_cambio=_monto_o_none(d.get("tipo_cambio"))))
+                moneda=d.get("moneda", "ARS"), tipo_cambio=_monto_o_none(d.get("tipo_cambio")),
+                referencia=d.get("referencia")))
         return r

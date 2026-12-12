@@ -30,8 +30,8 @@ CREATE TABLE IF NOT EXISTS facturas (
 CREATE TABLE IF NOT EXISTS pagos (
     id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL, servicio_id INTEGER NOT NULL,
     fecha TEXT NOT NULL, monto TEXT NOT NULL, medio TEXT NOT NULL,
-    moneda TEXT NOT NULL, tipo_cambio TEXT,
-    UNIQUE (usuario_id, servicio_id, fecha, monto, medio));
+    moneda TEXT NOT NULL, tipo_cambio TEXT, referencia TEXT NOT NULL DEFAULT '',
+    UNIQUE (usuario_id, servicio_id, fecha, monto, medio, referencia));
 CREATE TABLE IF NOT EXISTS gastos_manuales (
     id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL, descripcion TEXT NOT NULL,
     monto TEXT NOT NULL, frecuencia TEXT NOT NULL, categoria TEXT NOT NULL);
@@ -181,10 +181,10 @@ class Repositorio:
     def guardar_pago(self, p: Pago) -> Pago | None:
         servicio = self.obtener_o_crear_servicio(p.servicio)
         cur = self._con.execute(
-            "INSERT OR IGNORE INTO pagos (usuario_id, servicio_id, fecha, monto, medio, moneda, tipo_cambio)"
-            " VALUES (?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO pagos (usuario_id, servicio_id, fecha, monto, medio, moneda, tipo_cambio,"
+            " referencia) VALUES (?,?,?,?,?,?,?,?)",
             (self.usuario_id, servicio.id, p.fecha.isoformat(), _dec(p.monto), p.medio.value,
-             p.moneda, _dec_o_none(p.tipo_cambio)))
+             p.moneda, _dec_o_none(p.tipo_cambio), p.referencia or ""))
         self._confirmar()
         if cur.rowcount == 0:
             return None
@@ -198,8 +198,9 @@ class Repositorio:
             args.append(servicio_id)
         filas = self._con.execute(sql + " ORDER BY fecha, id", args).fetchall()
         return [Pago(self.servicio(f["servicio_id"]), date.fromisoformat(f["fecha"]),
-                     Decimal(f["monto"]), MedioPago(f["medio"]), f["moneda"],
-                     _a_dec(f["tipo_cambio"]), f["id"]) for f in filas]
+                     Decimal(f["monto"]), MedioPago(f["medio"]), moneda=f["moneda"],
+                     tipo_cambio=_a_dec(f["tipo_cambio"]), referencia=f["referencia"] or None, id=f["id"])
+                for f in filas]
 
     # --- gastos manuales -----------------------------------------------------
 

@@ -39,6 +39,14 @@ def test_pago_identico_no_se_duplica(repo):
     assert len(repo.pagos()) == 2
 
 
+def test_pagos_identicos_con_distinta_referencia_son_dos_cobros(repo):
+    # dos cobros iguales el mismo día por Mercado Pago: cada uno trae su número de operación
+    assert repo.guardar_pago(pago("Movistar", date(2026, 3, 10), "15000", referencia="op-1")) is not None
+    assert repo.guardar_pago(pago("Movistar", date(2026, 3, 10), "15000", referencia="op-2")) is not None
+    assert repo.guardar_pago(pago("Movistar", date(2026, 3, 10), "15000", referencia="op-2")) is None
+    assert [p.referencia for p in repo.pagos()] == ["op-1", "op-2"]
+
+
 def test_pago_en_dolares_ida_y_vuelta(repo):
     repo.guardar_pago(pago("Netflix", date(2026, 3, 1), "10", moneda="USD", tipo_cambio=Decimal("1200")))
     [p] = repo.pagos()

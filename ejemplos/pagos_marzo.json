@@ -1,0 +1,21 @@
+{
+  "formato": "servicios/v1",
+  "pagos": [
+    {"servicio": {"categoria": "almacenamiento", "proveedor": "Google One"},
+     "fecha": "2026-01-15", "monto": "2.500", "medio": "mercado_pago", "referencia": "op-0901"},
+    {"servicio": {"categoria": "almacenamiento", "proveedor": "Google One"},
+     "fecha": "2026-02-15", "monto": "2.500", "medio": "mercado_pago", "referencia": "op-0950"},
+    {"servicio": {"categoria": "almacenamiento", "proveedor": "Google One"},
+     "fecha": "2026-03-15", "monto": "2.500", "medio": "mercado_pago", "referencia": "op-1010"},
+    {"servicio": {"categoria": "celular", "proveedor": "Movistar"},
+     "fecha": "2026-02-10", "monto": "15.000", "medio": "mercado_pago", "referencia": "op-0940"},
+    {"servicio": {"categoria": "celular", "proveedor": "Movistar"},
+     "fecha": "2026-03-10", "monto": "15.000", "medio": "mercado_pago", "referencia": "op-1001"},
+    {"servicio": {"categoria": "celular", "proveedor": "Movistar"},
+     "fecha": "2026-03-10", "monto": "15.000", "medio": "mercado_pago", "referencia": "op-1002"},
+    {"servicio": {"categoria": "streaming", "proveedor": "Netflix"},
+     "fecha": "2026-02-02", "monto": "10,99", "medio": "arq", "moneda": "USD", "tipo_cambio": "1.150"},
+    {"servicio": {"categoria": "streaming", "proveedor": "Netflix"},
+     "fecha": "2026-03-02", "monto": "10,99", "medio": "arq", "moneda": "USD", "tipo_cambio": "1.210"}
+  ]
+}

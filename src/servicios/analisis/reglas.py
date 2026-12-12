@@ -142,10 +142,11 @@ def cobro_duplicado(ctx: Contexto) -> list[Hallazgo]:
                 if a.monto_ars != b.monto_ars:
                     continue
                 gravedad = Gravedad.PROBABLE_ERROR if dias == 0 else Gravedad.PARA_REVISAR
+                cuando = (f"el mismo día, el {_fecha(a.fecha)}" if dias == 0
+                          else f"el {_fecha(a.fecha)} y el {_fecha(b.fecha)}")
                 hallazgos.append(Hallazgo(
                     "cobro_duplicado", gravedad,
-                    f"Dos pagos de {pesos(a.monto_ars)} a {a.servicio.proveedor} el {_fecha(a.fecha)} "
-                    f"y el {_fecha(b.fecha)}.",
+                    f"Dos pagos de {pesos(a.monto_ars)} a {a.servicio.proveedor} {cuando}.",
                     {"pagos": sorted([a.id, b.id]), "monto": str(a.monto_ars),
                      "fechas": [a.fecha.isoformat(), b.fecha.isoformat()]},
                     _clave("cobro_duplicado", a.id, b.id)))

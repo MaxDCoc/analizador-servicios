@@ -98,6 +98,7 @@ class Pago:
     medio: MedioPago
     moneda: str = "ARS"
     tipo_cambio: Decimal | None = None
+    referencia: str | None = None  # número de operación; distingue dos cobros iguales el mismo día
     id: int | None = None
 
     @property

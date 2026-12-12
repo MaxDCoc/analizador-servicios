@@ -1,0 +1,15 @@
+{
+  "formato": "servicios/v1",
+  "facturas": [{
+    "servicio": {"categoria": "luz", "proveedor": "SECHEEP", "cuenta": "000000"},
+    "periodo_desde": "2026-02-01", "periodo_hasta": "2026-02-28",
+    "emision": "2026-03-05", "vencimiento": "2026-03-16",
+    "total": "22.200,00", "lectura": "real", "nivel_subsidio": "N2",
+    "consumo": {"cantidad": "180", "unidad": "kWh"},
+    "conceptos": [
+      {"descripcion": "Energía", "tipo": "consumo", "monto": "18.000,00"},
+      {"descripcion": "Cargo fijo", "tipo": "cargo_fijo", "monto": "1.200,00"},
+      {"descripcion": "IVA", "tipo": "impuesto", "monto": "3.000,00"}
+    ]
+  }]
+}
