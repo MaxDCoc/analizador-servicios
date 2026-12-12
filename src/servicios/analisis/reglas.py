@@ -22,6 +22,7 @@ class Umbrales:
     dias_duplicado: int = 3
     estimadas_seguidas: int = 2
     dias_suscripcion_nueva: int = 60
+    aumento_suscripcion_pct: Decimal = Decimal("10")
 
 
 @dataclass
@@ -239,9 +240,43 @@ def suscripcion_nueva(ctx: Contexto) -> list[Hallazgo]:
     return hallazgos
 
 
+def _precio(monto: Decimal, moneda: str) -> str:
+    return pesos(monto) if moneda == "ARS" else f"{moneda} {format(monto.normalize(), 'f')}"
+
+
+def aumento_suscripcion(ctx: Contexto) -> list[Hallazgo]:
+    """Un servicio sin facturas que venía cobrando lo mismo y sube.
+
+    Se compara en la moneda del cobro, para que un cambio de cotización no parezca un aumento, y
+    hace falta un precio estable (dos pagos iguales seguidos) para no confundir recargas con facturas.
+    """
+    con_factura = {f.servicio.id for f in ctx.facturas}
+    grupos: dict[int, list[Pago]] = defaultdict(list)
+    for p in sorted(ctx.pagos, key=lambda p: (p.fecha, p.id)):
+        if p.servicio.id not in con_factura:
+            grupos[p.servicio.id].append(p)
+    hallazgos = []
+    for pagos in grupos.values():
+        for a, b, actual in zip(pagos, pagos[1:], pagos[2:]):
+            if not (a.moneda == b.moneda == actual.moneda and a.monto == b.monto < actual.monto):
+                continue
+            pct = (actual.monto - b.monto) * 100 / b.monto
+            if pct < ctx.umbrales.aumento_suscripcion_pct:
+                continue
+            hallazgos.append(Hallazgo(
+                "aumento_suscripcion", Gravedad.PARA_REVISAR,
+                f"{actual.servicio.proveedor} pasó de {_precio(b.monto, b.moneda)} a "
+                f"{_precio(actual.monto, actual.moneda)} (+{pct:.0f}%) el {_fecha(actual.fecha)}. "
+                "Si no cambiaste de plan, es un aumento de precio.",
+                {"servicio": actual.servicio.id, "pagos": [a.id, b.id, actual.id], "moneda": actual.moneda,
+                 "anterior": format(b.monto.normalize(), "f"), "actual": format(actual.monto.normalize(), "f")},
+                _clave("aumento_suscripcion", actual.id)))
+    return hallazgos
+
+
 REGLAS: list[Callable[[Contexto], list[Hallazgo]]] = [
     cobro_duplicado, recargo_mora, lectura_estimada, aumento_sin_consumo,
-    concepto_nuevo, periodo_irregular, nivel_subsidio, suscripcion_nueva,
+    concepto_nuevo, periodo_irregular, nivel_subsidio, suscripcion_nueva, aumento_suscripcion,
 ]
 
 

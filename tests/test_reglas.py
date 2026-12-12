@@ -211,3 +211,50 @@ def test_ninguna_regla_salvo_duplicado_da_probable_error():
 def test_umbrales_configurables():
     assert _tipos([_f(1, 2), _f(2, 3, precio="110")], umbrales=Umbrales(aumento_pct=Decimal("5"))) == \
         ["aumento_sin_consumo"]
+
+
+# --- aumento de suscripción ---------------------------------------------------
+
+MELI = Servicio(Categoria.OTRO, "Mercado Libre (MELI)", id=3)
+
+
+def _meli(*montos, moneda="ARS", cambios=None):
+    return [_p(10 + i, date(2026, 1 + i, 4), m, servicio=MELI, moneda=moneda,
+               tipo_cambio=None if cambios is None else Decimal(cambios[i]))
+            for i, m in enumerate(montos)]
+
+
+def _de_suscripcion(**kw):
+    return [h for h in _hallazgos(**kw) if h.tipo == "aumento_suscripcion"]
+
+
+def test_suscripcion_que_sube_despues_de_un_precio_estable():
+    [h] = _de_suscripcion(pagos=_meli("3490", "3490", "5490"))
+    assert h.gravedad == Gravedad.PARA_REVISAR
+    assert h.descripcion == ("Mercado Libre (MELI) pasó de $3.490 a $5.490 (+57%) el 04/03/2026. "
+                             "Si no cambiaste de plan, es un aumento de precio.")
+    assert h.evidencia["pagos"] == [10, 11, 12]
+
+
+def test_sin_precio_estable_no_avisa():
+    # recargas y facturas mezcladas, como Movistar: no hay un precio de referencia
+    assert _de_suscripcion(pagos=_meli("42720", "6000", "43542", "6000", "6000")) == []
+    assert _de_suscripcion(pagos=_meli("3490", "5490")) == []
+
+
+def test_aumento_chico_no_avisa():
+    assert _de_suscripcion(pagos=_meli("3490", "3490", "3600")) == []
+
+
+def test_baja_de_precio_no_avisa():
+    assert _de_suscripcion(pagos=_meli("5490", "5490", "3490")) == []
+
+
+def test_en_dolares_se_compara_el_precio_y_no_el_tipo_de_cambio():
+    assert _de_suscripcion(pagos=_meli("10", "10", "10", moneda="USD", cambios=["1000", "1100", "1400"])) == []
+    assert len(_de_suscripcion(pagos=_meli("10", "10", "12", moneda="USD", cambios=["1000", "1000", "1000"]))) == 1
+
+
+def test_servicio_con_facturas_no_es_suscripcion():
+    luz = [_p(20 + i, date(2026, 1 + i, 10), m, servicio=LUZ) for i, m in enumerate(["100", "100", "200"])]
+    assert _de_suscripcion(facturas=[_f(1, 1)], pagos=luz) == []
