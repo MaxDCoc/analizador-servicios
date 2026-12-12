@@ -89,6 +89,33 @@ def test_resumen_suma_pagos_sin_factura(repo):
     assert resumen_mensual(repo, 2026, 3) == {"celular": Decimal("15000"), "total": Decimal("15000")}
 
 
+def test_periodo_elige_el_pago_de_ese_mes(repo):
+    for mes, monto in [(1, "10000"), (2, "12000"), (3, "20000")]:
+        repo.guardar_pago(pago("Movistar", date(2026, mes, 10), monto))
+    sid = _sid(repo, "Movistar")
+    e = explicar_aumento(repo, sid, date(2026, 2, 1))
+    assert (e.anterior, e.actual) == (Decimal("10000"), Decimal("12000"))
+    assert isinstance(explicar_aumento(repo, sid, date(2026, 5, 1)), SinComparacion)
+    assert isinstance(explicar_aumento(repo, sid, date(2026, 1, 1)), SinComparacion)
+
+
+def test_resumen_no_suma_pagos_de_servicios_con_factura(repo):
+    # pagada 15 días tarde: el pago no se une a la factura, pero tampoco se suma aparte
+    f = repo.guardar_factura(factura_luz(2, kwh="200", precio_kwh="100"))
+    repo.guardar_pago(pago("SECHEEP", f.vencimiento.replace(day=30), str(f.total), servicio=f.servicio))
+    assert resumen_mensual(repo, 2026, 3) == {"total": Decimal("0")}
+
+
+def test_lectura_estimada_descartada_no_vuelve_cuando_la_racha_crece(repo):
+    from servicios.modelo import Lectura
+    repo.guardar_factura(factura_luz(1, kwh="200", precio_kwh="100", lectura=Lectura.ESTIMADA))
+    repo.guardar_factura(factura_luz(2, kwh="200", precio_kwh="100", lectura=Lectura.ESTIMADA))
+    [h] = buscar_problemas(repo, hoy=date(2026, 6, 1))
+    repo.marcar_hallazgo(h.id, EstadoHallazgo.DESCARTADO)
+    repo.guardar_factura(factura_luz(3, kwh="200", precio_kwh="100", lectura=Lectura.ESTIMADA))
+    assert buscar_problemas(repo, hoy=date(2026, 6, 1)) == []
+
+
 def test_gasto_anual_se_divide_por_12(repo):
     repo.guardar_gasto_manual(GastoManual("Dominio", Decimal("12000"), "anual"))
     assert resumen_mensual(repo, 2026, 3)["total"] == Decimal("1000")

@@ -104,7 +104,7 @@ async def test_montos_salen_como_texto(cliente, tmp_path):
 async def test_hallazgo_evidencia_y_descarte(cliente, tmp_path):
     pagos = {"formato": "servicios/v1", "pagos": [
         {"servicio": {"categoria": "celular", "proveedor": "Movistar"}, "fecha": f, "monto": "15.000",
-         "medio": m} for f, m in [("2026-03-10", "mercado_pago"), ("2026-03-10", "manual")]]}
+         "medio": "mercado_pago", "referencia": r} for f, r in [("2026-03-10", "op-1"), ("2026-03-10", "op-2")]]}
     (tmp_path / "pagos.json").write_text(json.dumps(pagos), encoding="utf-8")
     await llamar(cliente, "cargar_documento", ruta=str(tmp_path / "pagos.json"))
     [h] = (await llamar(cliente, "buscar_problemas"))["hallazgos"]

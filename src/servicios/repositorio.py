@@ -1,7 +1,9 @@
 """Guardado en SQLite. Toda consulta filtra por usuario_id (diseño, sección 8)."""
 
+import functools
 import json
 import sqlite3
+import threading
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date, datetime
@@ -9,6 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from servicios.modelo import (
+    es_referencia_real,
     Categoria, Concepto, Consumo, EstadoHallazgo, Factura, GastoManual, Gravedad, Hallazgo,
     Lectura, MedioPago, Pago, Servicio, TipoConcepto,
 )
@@ -57,6 +60,14 @@ def _a_dec(texto: str | None) -> Decimal | None:
     return None if texto is None else Decimal(texto)
 
 
+def _bloqueado(metodo):
+    @functools.wraps(metodo)
+    def envoltura(self, *args, **kwargs):
+        with self._candado:
+            return metodo(self, *args, **kwargs)
+    return envoltura
+
+
 class Repositorio:
     def __init__(self, ruta: Path, usuario_id: int = 1):
         Path(ruta).parent.mkdir(parents=True, exist_ok=True)
@@ -65,6 +76,9 @@ class Repositorio:
         self._con.executescript(ESQUEMA)
         self.usuario_id = usuario_id
         self._en_transaccion = False
+        # El server MCP atiende herramientas en paralelo, en varios hilos, con esta única conexión.
+        # Una transacción toma el candado hasta terminar; las demás operaciones esperan.
+        self._candado = threading.RLock()
 
     # --- transacciones -------------------------------------------------------
 
@@ -75,15 +89,19 @@ class Repositorio:
     @contextmanager
     def transaccion(self):
         """Agrupa varias escrituras: o se guardan todas o ninguna."""
-        self._en_transaccion = True
-        try:
-            yield self
-            self._con.commit()
-        except BaseException:
-            self._con.rollback()
-            raise
-        finally:
-            self._en_transaccion = False
+        with self._candado:
+            anterior = self._en_transaccion
+            self._en_transaccion = True
+            try:
+                yield self
+                if not anterior:
+                    self._con.commit()
+            except BaseException:
+                if not anterior:
+                    self._con.rollback()
+                raise
+            finally:
+                self._en_transaccion = anterior
 
     # --- servicios -----------------------------------------------------------
 
@@ -150,6 +168,14 @@ class Repositorio:
             return None
         return replace(f, servicio=servicio, id=cur.lastrowid)
 
+    def factura_del_periodo(self, f: Factura) -> Factura | None:
+        """La factura ya guardada del mismo servicio y período, si existe."""
+        servicio = self.obtener_o_crear_servicio(f.servicio)
+        fila = self._con.execute(
+            "SELECT * FROM facturas WHERE usuario_id=? AND servicio_id=? AND periodo_desde=? AND periodo_hasta=?",
+            (self.usuario_id, servicio.id, f.periodo_desde.isoformat(), f.periodo_hasta.isoformat())).fetchone()
+        return None if fila is None else self._factura(fila)
+
     def facturas(self, servicio_id: int | None = None) -> list[Factura]:
         sql = "SELECT * FROM facturas WHERE usuario_id=?"
         args: list = [self.usuario_id]
@@ -179,7 +205,31 @@ class Repositorio:
     # --- pagos ---------------------------------------------------------------
 
     def guardar_pago(self, p: Pago) -> Pago | None:
+        """Guarda un pago; devuelve None si ya estaba.
+
+        Pagos con el mismo servicio, fecha, monto y medio son el mismo pago salvo que traigan
+        números de operación distintos. Uno sin número coincide con uno que sí lo tiene (y le
+        pasa el número). Sin número, "#n" marca el n-ésimo cobro igual dentro de un documento.
+        """
         servicio = self.obtener_o_crear_servicio(p.servicio)
+        clave = (self.usuario_id, servicio.id, p.fecha.isoformat(), _dec(p.monto), p.medio.value)
+        iguales = [f["referencia"] for f in self._con.execute(
+            "SELECT referencia FROM pagos WHERE usuario_id=? AND servicio_id=? AND fecha=? AND monto=? AND medio=?"
+            " ORDER BY id", clave)]
+        sin_numero = [r for r in iguales if not es_referencia_real(r)]
+        if es_referencia_real(p.referencia):
+            if p.referencia in iguales:
+                return None
+            if sin_numero:
+                self._con.execute(
+                    "UPDATE pagos SET referencia=? WHERE usuario_id=? AND servicio_id=? AND fecha=? AND monto=?"
+                    " AND medio=? AND referencia=?", (p.referencia, *clave, sin_numero[0]))
+                self._confirmar()
+                return None
+        else:
+            orden = int(p.referencia[1:]) if p.referencia else 1
+            if len(iguales) >= orden:
+                return None
         cur = self._con.execute(
             "INSERT OR IGNORE INTO pagos (usuario_id, servicio_id, fecha, monto, medio, moneda, tipo_cambio,"
             " referencia) VALUES (?,?,?,?,?,?,?,?)",
@@ -222,8 +272,9 @@ class Repositorio:
 
     def guardar_hallazgo(self, h: Hallazgo) -> Hallazgo:
         self._con.execute(
-            "INSERT OR IGNORE INTO hallazgos (usuario_id, tipo, gravedad, descripcion, evidencia, clave, estado)"
-            " VALUES (?,?,?,?,?,?,?)",
+            "INSERT INTO hallazgos (usuario_id, tipo, gravedad, descripcion, evidencia, clave, estado)"
+            " VALUES (?,?,?,?,?,?,?) ON CONFLICT (usuario_id, clave) DO UPDATE SET"
+            " gravedad=excluded.gravedad, descripcion=excluded.descripcion, evidencia=excluded.evidencia",
             (self.usuario_id, h.tipo, h.gravedad.value, h.descripcion,
              json.dumps(h.evidencia, ensure_ascii=False), h.clave, h.estado.value))
         self._confirmar()
@@ -257,3 +308,10 @@ class Repositorio:
     def _hallazgo(f: sqlite3.Row) -> Hallazgo:
         return Hallazgo(f["tipo"], Gravedad(f["gravedad"]), f["descripcion"], json.loads(f["evidencia"]),
                         f["clave"], EstadoHallazgo(f["estado"]), f["id"])
+
+
+for _nombre in ("obtener_o_crear_servicio", "servicios", "servicio", "documento_cargado", "registrar_documento",
+                "guardar_factura", "factura_del_periodo", "facturas", "guardar_pago", "pagos",
+                "guardar_gasto_manual", "gastos_manuales", "guardar_hallazgo", "hallazgos", "hallazgo",
+                "marcar_hallazgo"):
+    setattr(Repositorio, _nombre, _bloqueado(getattr(Repositorio, _nombre)))

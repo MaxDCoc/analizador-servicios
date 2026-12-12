@@ -12,7 +12,7 @@ from typing import Callable
 
 from servicios.analisis.aumento import normalizar_concepto
 from servicios.analisis.vinculo import vincular
-from servicios.modelo import Factura, Gravedad, Hallazgo, Lectura, Pago, TipoConcepto
+from servicios.modelo import Factura, Gravedad, Hallazgo, Lectura, Pago, TipoConcepto, es_referencia_real
 
 
 @dataclass(frozen=True)
@@ -81,7 +81,7 @@ def lectura_estimada(ctx: Contexto) -> list[Hallazgo]:
                     "lectura_estimada", Gravedad.PARA_REVISAR,
                     f"{prov} facturó con lectura estimada {len(racha)} períodos seguidos "
                     f"({_periodo(racha[0])} a {_periodo(racha[-1])}). Conviene pedir una lectura real.",
-                    {"facturas": [r.id for r in racha]}, _clave("lectura_estimada", *(r.id for r in racha))))
+                    {"facturas": [r.id for r in racha]}, _clave("lectura_estimada", racha[0].id)))
             racha = []
     return hallazgos
 
@@ -124,7 +124,8 @@ def concepto_nuevo(ctx: Contexto) -> list[Hallazgo]:
             f"el período anterior: {lista}.",
             {"factura": actual.id, "factura_anterior": anterior.id,
              "conceptos": [{"descripcion": c.descripcion, "monto": str(c.monto)} for c in nuevos]},
-            _clave("concepto_nuevo", anterior.id, actual.id)))
+            f"concepto_nuevo:{actual.servicio.id}:"
+            + "|".join(sorted(f"{t}/{d}" for t, d in map(normalizar_concepto, nuevos)))))
     return hallazgos
 
 
@@ -141,7 +142,10 @@ def cobro_duplicado(ctx: Contexto) -> list[Hallazgo]:
                     break
                 if a.monto_ars != b.monto_ars:
                     continue
-                gravedad = Gravedad.PROBABLE_ERROR if dias == 0 else Gravedad.PARA_REVISAR
+                # sólo con dos números de operación distintos hay prueba de que son dos cobros
+                probados = (es_referencia_real(a.referencia) and es_referencia_real(b.referencia)
+                            and a.referencia != b.referencia)
+                gravedad = Gravedad.PROBABLE_ERROR if dias == 0 and probados else Gravedad.PARA_REVISAR
                 cuando = (f"el mismo día, el {_fecha(a.fecha)}" if dias == 0
                           else f"el {_fecha(a.fecha)} y el {_fecha(b.fecha)}")
                 hallazgos.append(Hallazgo(

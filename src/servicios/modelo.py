@@ -128,3 +128,8 @@ class Hallazgo:
     clave: str
     estado: EstadoHallazgo = EstadoHallazgo.NUEVO
     id: int | None = None
+
+
+def es_referencia_real(referencia: str | None) -> bool:
+    """Un número de operación del proveedor; "#n" lo pone la carga para cobros repetidos sin número."""
+    return bool(referencia) and not referencia.startswith("#")

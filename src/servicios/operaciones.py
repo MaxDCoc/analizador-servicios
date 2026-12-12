@@ -9,7 +9,6 @@ from servicios.analisis.aumento import (
     ExplicacionAumento, ExplicacionPago, explicar_aumento_factura, explicar_aumento_pago,
 )
 from servicios.analisis.reglas import Contexto, Umbrales, correr_reglas
-from servicios.analisis.vinculo import vincular
 from servicios.modelo import EstadoHallazgo, Hallazgo
 from servicios.repositorio import Repositorio
 
@@ -45,9 +44,17 @@ def explicar_aumento(repo: Repositorio, servicio_id: int, periodo_hasta: date | 
                                   "hace falta la del período anterior.")
         return explicar_aumento_factura(facturas[i - 1], facturas[i])
     pagos = repo.pagos(servicio_id)
-    if len(pagos) < 2:
-        return SinComparacion(f"Hay menos de dos pagos de {servicio.proveedor}; no hay con qué comparar.")
-    return explicar_aumento_pago(pagos[-2], pagos[-1])
+    if periodo_hasta is None:
+        i = len(pagos) - 1
+    else:
+        del_mes = [i for i, p in enumerate(pagos)
+                   if (p.fecha.year, p.fecha.month) == (periodo_hasta.year, periodo_hasta.month)]
+        if not del_mes:
+            return SinComparacion(f"No hay pagos de {servicio.proveedor} en {periodo_hasta:%m/%Y}.")
+        i = del_mes[-1]
+    if i < 1:
+        return SinComparacion(f"No hay un pago de {servicio.proveedor} anterior con qué comparar.")
+    return explicar_aumento_pago(pagos[i - 1], pagos[i])
 
 
 def _ids_en_evidencia(evidencia: dict, claves: tuple[str, ...]) -> set[int]:
@@ -85,15 +92,19 @@ def buscar_problemas(repo: Repositorio, servicio_id: int | None = None, hoy: dat
 
 
 def resumen_mensual(repo: Repositorio, anio: int, mes: int) -> dict[str, Decimal]:
-    """Gasto del mes por categoría. Un pago unido a una factura no se cuenta dos veces."""
+    """Gasto del mes por categoría.
+
+    Un servicio con facturas se cuenta por sus facturas; sus pagos no se suman aparte, aunque no se
+    hayan podido unir a una factura (pago tarde, parcial o duplicado). Los demás, por sus pagos.
+    """
     totales: dict[str, Decimal] = defaultdict(Decimal)
     facturas, pagos = repo.facturas(), repo.pagos()
-    vinculados = vincular(facturas, pagos)
+    con_factura = {f.servicio.id for f in facturas}
     for f in facturas:
         if (f.periodo_hasta.year, f.periodo_hasta.month) == (anio, mes):
             totales[f.servicio.categoria.value] += f.total
     for p in pagos:
-        if p.id not in vinculados and (p.fecha.year, p.fecha.month) == (anio, mes):
+        if p.servicio.id not in con_factura and (p.fecha.year, p.fecha.month) == (anio, mes):
             totales[p.servicio.categoria.value] += p.monto_ars
     for g in repo.gastos_manuales():
         monto = g.monto if g.frecuencia == "mensual" else (g.monto / 12).quantize(Decimal("0.01"))

@@ -33,7 +33,7 @@ Claude: La luz subió $7.750 (+35%) aunque consumiste casi lo mismo (180 → 185
 | `nivel_subsidio` | La factura figura con un nivel de subsidio distinto al tuyo |
 | `suscripcion_nueva` | Un servicio que empezaste a pagar hace poco |
 
-Solo un cobro duplicado el mismo día se marca como `probable_error`. Todo lo demás es `para_revisar`: el server prefiere no afirmar un error que no puede probar.
+Solo un cobro duplicado el mismo día, con dos números de operación distintos, se marca como `probable_error`. Todo lo demás es `para_revisar`: el server prefiere no afirmar un error que no puede probar.
 
 ## Instalación
 

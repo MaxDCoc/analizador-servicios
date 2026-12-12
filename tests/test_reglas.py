@@ -35,8 +35,15 @@ def _hallazgos(facturas=(), pagos=(), hoy=HOY, **kw):
 # --- cobro duplicado ---------------------------------------------------------
 
 def test_cobro_duplicado_mismo_dia_es_probable_error():
-    [h] = _hallazgos(pagos=[_p(1, date(2026, 3, 10)), _p(2, date(2026, 3, 10))])
+    [h] = _hallazgos(pagos=[_p(1, date(2026, 3, 10), referencia="op-1"),
+                            _p(2, date(2026, 3, 10), referencia="op-2")])
     assert (h.tipo, h.gravedad) == ("cobro_duplicado", Gravedad.PROBABLE_ERROR)
+
+
+def test_cobro_duplicado_sin_referencias_es_para_revisar():
+    # sin número de operación no se puede probar que sean dos cobros distintos
+    [h] = _hallazgos(pagos=[_p(1, date(2026, 3, 10)), _p(2, date(2026, 3, 10), referencia="#2")])
+    assert h.gravedad == Gravedad.PARA_REVISAR
     assert h.descripcion == "Dos pagos de $15.000 a Movistar el mismo día, el 10/03/2026."
 
 
@@ -94,6 +101,21 @@ def test_concepto_nuevo_dispara_y_excluye_recargo():
     [h] = _hallazgos([_f(1, 2), mar])
     assert h.tipo == "concepto_nuevo" and "Tasa alumbrado" in h.descripcion
     assert _tipos([_f(1, 2), _con_recargo(_f(2, 3))]) == []
+
+
+def test_clave_de_concepto_nuevo_no_depende_de_las_facturas():
+    # si después se carga un mes intermedio, el mismo concepto conserva su clave
+    tasa = Concepto("Tasa alumbrado", TipoConcepto.IMPUESTO, Decimal("300"))
+    con_tasa = lambda f: replace(f, conceptos=f.conceptos + (tasa,), total=f.total + Decimal("300"))
+    [antes] = _hallazgos([_f(1, 1), con_tasa(_f(3, 3, periodo_desde=date(2026, 2, 1)))])
+    [despues] = _hallazgos([_f(1, 1), con_tasa(_f(2, 2)), con_tasa(_f(3, 3))])
+    assert antes.clave == despues.clave
+
+
+def test_clave_de_lectura_estimada_no_cambia_si_la_racha_crece():
+    dos = [_f(1, 1), _f(2, 2, lectura=Lectura.ESTIMADA), _f(3, 3, lectura=Lectura.ESTIMADA)]
+    tres = dos + [_f(4, 4, lectura=Lectura.ESTIMADA)]
+    assert _hallazgos(dos)[0].clave == _hallazgos(tres)[0].clave
 
 
 # --- aumento sin consumo -----------------------------------------------------

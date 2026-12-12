@@ -47,6 +47,32 @@ def test_pagos_identicos_con_distinta_referencia_son_dos_cobros(repo):
     assert [p.referencia for p in repo.pagos()] == ["op-1", "op-2"]
 
 
+def test_mismo_pago_con_y_sin_referencia_es_uno_solo(repo):
+    # un export trae el número de operación y otro no: es el mismo pago
+    assert repo.guardar_pago(pago("Movistar", date(2026, 3, 10), "15000")) is not None
+    assert repo.guardar_pago(pago("Movistar", date(2026, 3, 10), "15000", referencia="op-1")) is None
+    assert [p.referencia for p in repo.pagos()] == ["op-1"]
+    assert repo.guardar_pago(pago("Movistar", date(2026, 3, 10), "15000")) is None
+    assert len(repo.pagos()) == 1
+
+
+def test_escritura_de_otro_hilo_espera_a_que_termine_la_transaccion(repo):
+    import threading
+    import time
+    h = repo.guardar_hallazgo(Hallazgo("x", Gravedad.PARA_REVISAR, "x", {}, clave="k1"))
+    with pytest.raises(RuntimeError):
+        with repo.transaccion():
+            repo.guardar_factura(factura_luz(3, kwh="200", precio_kwh="100"))
+            hilo = threading.Thread(target=repo.marcar_hallazgo, args=(h.id, EstadoHallazgo.DESCARTADO))
+            hilo.start()
+            time.sleep(0.2)
+            assert hilo.is_alive()  # bloqueado hasta que termine la transacción
+            raise RuntimeError("la carga falla")
+    hilo.join(5)
+    assert repo.facturas() == []
+    assert repo.hallazgo(h.id).estado == EstadoHallazgo.DESCARTADO
+
+
 def test_pago_en_dolares_ida_y_vuelta(repo):
     repo.guardar_pago(pago("Netflix", date(2026, 3, 1), "10", moneda="USD", tipo_cambio=Decimal("1200")))
     [p] = repo.pagos()
