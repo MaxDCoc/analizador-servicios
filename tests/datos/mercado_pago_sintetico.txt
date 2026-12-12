@@ -1,0 +1,32 @@
+RESUMEN DE CUENTA EN PESOS
+USUARIO DE PRUEBA
+CVU: 0000000000000000000000 CUIT/ CUIL: 20000000000
+Periodo: Del 1 al 30 de noviembre de 2026
+Entradas: $ 50.000,00
+Saldo inicial: $ 1.000,00 Saldo final: $ 2.570,85
+Salidas: $ -48.429,15
+DETALLE DE MOVIMIENTOS
+ID de la
+Fecha Descripción Valor Saldo
+operación
+01-11-2026 Ingreso de dinero 100000000001 $ 50.000,00 $ 51.000,00
+Transferencia enviada
+02-11-2026 100000000002 $ -10.000,00 $ 41.000,00
+Persona Inventada
+15-11-2026 Pago Movistar 100000000003 $ -6.000,00 $ 35.000,00
+15-11-2026 Pago Movistar 100000000004 $ -6.000,00 $ 29.000,00
+1/2
+
+ID de la
+Fecha Descripción Valor Saldo
+operación
+Pago de servicio Aguas de
+16-11-2026 100000000005 $ -14.429,15 $ 14.570,85
+Corrientes
+16-11-2026 Pago EBANX S.A. 100000000006 $ -5.000,00 $ 9.570,85
+Pago con QR
+17-11-2026 100000000007 $ -7.000,00 $ 2.570,85
+COMERCIO INVENTADO
+Mercado Libre S.R.L. CUIT 30-70308853-4 Av. Inventada 1, CABA. Encontrá nuestros canales de
+consulta en: www.mercadopago.com.ar
+2/2

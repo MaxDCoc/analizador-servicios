@@ -106,6 +106,23 @@ class Repositorio:
     # --- servicios -----------------------------------------------------------
 
     def obtener_o_crear_servicio(self, s: Servicio) -> Servicio:
+        """Busca el servicio o lo crea.
+
+        Las boletas traen número de cuenta y los movimientos de un medio de pago no. Si el proveedor
+        tiene una sola cuenta, un dato sin cuenta va a esa cuenta, y una cuenta nueva completa el
+        servicio que había creado un pago sin cuenta.
+        """
+        del_proveedor = self._con.execute(
+            "SELECT id, cuenta FROM servicios WHERE usuario_id=? AND categoria=? AND proveedor=?",
+            (self.usuario_id, s.categoria.value, s.proveedor)).fetchall()
+        if len(del_proveedor) == 1:
+            unico = del_proveedor[0]
+            if not s.cuenta:
+                return replace(s, id=unico["id"], cuenta=unico["cuenta"] or None)
+            if not unico["cuenta"]:
+                self._con.execute("UPDATE servicios SET cuenta=? WHERE id=?", (s.cuenta, unico["id"]))
+                self._confirmar()
+                return replace(s, id=unico["id"])
         clave = (self.usuario_id, s.categoria.value, s.proveedor, s.cuenta or "")
         self._con.execute(
             "INSERT OR IGNORE INTO servicios (usuario_id, categoria, proveedor, cuenta) VALUES (?,?,?,?)",

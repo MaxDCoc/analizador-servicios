@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from fabricas import factura_luz, pago
-from servicios.modelo import EstadoHallazgo, GastoManual, Gravedad, Hallazgo, MedioPago
+from servicios.modelo import Categoria, EstadoHallazgo, GastoManual, Gravedad, Hallazgo, MedioPago, Servicio
 from servicios.repositorio import Repositorio
 
 
@@ -109,3 +109,27 @@ def test_datos_de_otro_usuario_no_se_ven(tmp_path):
     b = Repositorio(tmp_path / "db.sqlite", usuario_id=2)
     a.guardar_factura(factura_luz(3, kwh="200", precio_kwh="100"))
     assert b.facturas() == [] and b.servicios() == []
+
+
+def test_pago_sin_cuenta_usa_el_servicio_del_mismo_proveedor(repo):
+    # las boletas traen número de cuenta; los movimientos de Mercado Pago no
+    con_cuenta = repo.obtener_o_crear_servicio(Servicio(Categoria.AGUA, "Aguas de Corrientes", "123"))
+    sin_cuenta = repo.obtener_o_crear_servicio(Servicio(Categoria.AGUA, "Aguas de Corrientes"))
+    assert (sin_cuenta.id, sin_cuenta.cuenta) == (con_cuenta.id, "123")
+    assert len(repo.servicios()) == 1
+
+
+def test_factura_con_cuenta_completa_el_servicio_creado_por_un_pago(repo):
+    sin_cuenta = repo.obtener_o_crear_servicio(Servicio(Categoria.AGUA, "Aguas de Corrientes"))
+    con_cuenta = repo.obtener_o_crear_servicio(Servicio(Categoria.AGUA, "Aguas de Corrientes", "123"))
+    assert (con_cuenta.id, con_cuenta.cuenta) == (sin_cuenta.id, "123")
+    assert len(repo.servicios()) == 1
+
+
+def test_dos_cuentas_del_mismo_proveedor_no_se_mezclan(repo):
+    a = repo.obtener_o_crear_servicio(Servicio(Categoria.LUZ, "SECHEEP", "1"))
+    b = repo.obtener_o_crear_servicio(Servicio(Categoria.LUZ, "SECHEEP", "2"))
+    assert a.id != b.id
+    # con dos cuentas, un pago sin cuenta no se puede asignar a ninguna
+    c = repo.obtener_o_crear_servicio(Servicio(Categoria.LUZ, "SECHEEP"))
+    assert c.id not in (a.id, b.id)
