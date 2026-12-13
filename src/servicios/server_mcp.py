@@ -9,6 +9,8 @@ from mcp.server.mcpserver import MCPServer
 
 from servicios import operaciones
 from servicios.carga import cargar
+from servicios.deudas import herramientas as deudas
+from servicios.deudas.herramientas import INSTRUCCIONES_DEUDAS
 from servicios.configuracion import nivel_subsidio, ruta_base
 from servicios.fuentes.archivo import documentos_de
 from servicios.fuentes.correo import documentos_de_correo
@@ -22,7 +24,7 @@ INSTRUCCIONES = (
     "Analiza las facturas y pagos de servicios del usuario (luz, agua, internet, celular, suscripciones). "
     "Todos los montos y porcentajes vienen calculados por el server: usalos tal cual, no los recalcules. "
     "Un hallazgo 'para_revisar' no es un error confirmado; presentalo como algo a revisar."
-)
+) + INSTRUCCIONES_DEUDAS
 
 
 def _mes(texto: str) -> date:
@@ -168,6 +170,7 @@ def crear_server(repo: Repositorio, nivel_subsidio: str | None = None) -> MCPSer
         total = r.pop("total")
         return {"mes": f"{m:%Y-%m}", "por_categoria": a_json(r), "total": a_json(total)}
 
+    deudas.registrar(server, repo, _seguro)
     return server
 
 

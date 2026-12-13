@@ -82,3 +82,28 @@ def test_subir_documentos_los_carga_sin_guardarlos_en_disco(cliente, repo):
     # el mismo archivo otra vez no se duplica
     r = cliente.post("/api/documentos", files=[("archivos", ("luz_marzo.json", contenido, "application/json"))])
     assert r.json()["resultados"][0]["estado"] == "ya_cargado"
+
+
+def test_deudas_presupuesto_y_plan(cliente):
+    d = cliente.post("/api/deudas", json={"nombre": "Tarjeta X", "tipo": "tarjeta", "saldo": "100.000",
+                                          "tna": "83", "pago_minimo": "20.000", "dia_vencimiento": 10}).json()
+    assert d["tna"] == "0.83"
+    assert cliente.put("/api/presupuesto", json={"ingreso_mensual": "60000", "colchon_mensual": "0"}).json()["disponible"] == "60000"
+    plan = cliente.get("/api/plan").json()
+    assert plan["tipo"] == "plan" and plan["plan"]["meses"] == 2
+    assert cliente.get("/api/plan", params={"monto_mensual": "5000"}).json()["tipo"] == "no_alcanza"
+    si = cliente.get("/api/plan/que_pasa_si", params={"monto_mensual": "30000", "pago_unico": "20000"}).json()
+    assert float(si["intereses_menos"]) > 0
+    assert cliente.post("/api/plan", json={"monto": "60000"}).json()["guardado"]
+    v = cliente.get("/api/vencimientos", params={"dias": 30}).json()["vencimientos"]
+    assert (v[0]["que"], v[0]["fecha"]) == ("Tarjeta X", "2027-01-10")
+    assert "$ 9.000" in cliente.get(f"/api/deudas/{d['id']}/carta", params={"cuota": "9000"}).json()["carta"]
+    r = cliente.post(f"/api/deudas/{d['id']}/pagada", json={"pagada": True}).json()
+    assert r["progreso"]["cerradas"] == 1
+
+
+def test_deudas_con_errores(cliente):
+    assert cliente.post("/api/deudas", json={"nombre": "X", "tipo": "hipoteca", "saldo": "1"}).status_code == 400
+    assert cliente.patch("/api/deudas/99", json={"saldo": "1"}).status_code == 404
+    assert cliente.get("/api/plan").status_code == 400
+    assert cliente.delete("/api/presupuesto/gastos/5").status_code == 404

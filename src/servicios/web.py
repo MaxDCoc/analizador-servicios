@@ -16,6 +16,7 @@ from servicios import operaciones
 from servicios.analisis.aumento import ExplicacionAumento, ExplicacionPago
 from servicios.carga import cargar
 from servicios.configuracion import nivel_subsidio, ruta_base
+from servicios.deudas.rutas import registrar_rutas
 from servicios.fuentes.archivo import Documento
 from servicios.lectores import LECTORES
 from servicios.modelo import EstadoHallazgo
@@ -84,6 +85,8 @@ def crear_app(repo: Repositorio, nivel: str | None = None, hoy: date | None = No
             doc = Documento(Path(a.filename or "documento"), await a.read())
             resultados.append(a_json(cargar(doc, repo, LECTORES)))
         return {"resultados": resultados}
+
+    registrar_rutas(app, repo, hoy)
 
     pagina = pagina or PAGINA
     if pagina.is_dir():
