@@ -97,7 +97,9 @@ Qué informa cada lector hoy (verificado en los documentos reales):
 
 Si una suma no cierra (por ejemplo, saldo anterior − pagos + consumos ≠ total), el lector agrega una `Duda`, como hace hoy.
 
-Se guarda en una tabla `resumenes_tarjeta`, única por `(usuario_id, acreedor, cierre)`.
+~~Se guarda en una tabla `resumenes_tarjeta`, única por `(usuario_id, acreedor, cierre)`.~~
+
+**Cambio al implementar:** no se creó la tabla `resumenes_tarjeta`. Cada resumen actualiza la deuda de su acreedor (`Deuda.acreedor`), que guarda los datos del último resumen: saldo, mínimo, tasas, vencimiento y cuotas a vencer. Que el documento ya se cargó lo sigue diciendo la tabla de documentos (por hash). Lo que se pierde es el historial de resúmenes por tarjeta; si hace falta (por ejemplo, para graficar cómo bajó una tarjeta), se agrega la tabla sin tocar el resto. *Decisión de quien escribe.*
 
 ### 5.2 Deudas
 
@@ -269,7 +271,7 @@ El panel no calcula montos: los pide a la API. La única excepción es formatear
 
 Cada fase deja algo que funciona:
 1. **Deudas y plan:** el cálculo (6.1, 6.2) y la tabla `deudas`, porque todo lo demás lo usa.
-2. **Resúmenes:** `ResumenTarjeta` en los lectores de MP, Brubank y ARQ; tablas `resumenes_tarjeta` y `deudas`; deudas manuales; `listar_deudas` y afines.
+2. **Resúmenes:** `ResumenTarjeta` en los lectores de MP, Brubank y ARQ; tabla `deudas` (sin `resumenes_tarjeta`, ver 5.1); deudas manuales; `listar_deudas` y afines.
 3. **Presupuesto, herramientas y API.**
 4. **Panel nuevo** con las tres pestañas.
 5. **Seguimiento:** las reglas de la sección 7.

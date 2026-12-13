@@ -67,7 +67,7 @@
 
 ### Tarea 3: resúmenes de tarjeta → deudas
 
-**Archivos:** `src/servicios/lectores/base.py` (agrega `ResumenTarjeta` y `ResultadoLectura.resumenes`), `tarjeta_mp.py`, `brubank.py` (parte tarjeta), `arq.py`, `src/servicios/carga.py`, `repositorio.py` (tabla `resumenes_tarjeta`); tests en los `test_lector_*.py` existentes y `tests/test_carga_deudas.py`.
+**Archivos:** `src/servicios/lectores/base.py` (agrega `ResumenTarjeta` y `ResultadoLectura.resumenes`), `tarjeta_mp.py`, `brubank.py` (parte tarjeta), `arq.py`, `src/servicios/carga.py`, `repositorio.py` (sin tabla `resumenes_tarjeta`: el último resumen vive en la deuda de su acreedor, ver diseño 5.1); tests en los `test_lector_*.py` existentes y `tests/test_carga_deudas.py`.
 
 **Produce:** `ResumenTarjeta` con los campos del diseño 5.1 más `total_usd: Decimal | None`. `carga.cargar` guarda cada resumen y llama a `actualizar_deuda_desde_resumen(repo, r)` (en `servicios/deudas/desde_resumen.py`): crea o actualiza la deuda `tarjeta/resumen` del acreedor sólo si el cierre es más nuevo que `actualizada`; si estaba pagada y el total > 0, la reabre; si el total es 0, la marca pagada. Lo que esté en dólares no entra al plan y la carga lo avisa como `Duda`.
 
