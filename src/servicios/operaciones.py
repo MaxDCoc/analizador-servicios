@@ -18,6 +18,36 @@ class SinComparacion:
     motivo: str
 
 
+def listar_servicios(repo: Repositorio) -> list[dict]:
+    """Cada servicio con su último monto (factura o, si no tiene, pago) y cuántos documentos tiene."""
+    salida = []
+    for s in repo.servicios():
+        facturas, pagos = repo.facturas(s.id), repo.pagos(s.id)
+        if facturas:
+            ultimo, fecha = facturas[-1].total, facturas[-1].periodo_hasta
+        elif pagos:
+            ultimo, fecha = pagos[-1].monto_ars, pagos[-1].fecha
+        else:
+            ultimo, fecha = None, None
+        salida.append({**{f: getattr(s, f) for f in ("id", "categoria", "proveedor", "cuenta")},
+                       "ultimo_monto": ultimo, "ultima_fecha": fecha,
+                       "facturas": len(facturas), "pagos": len(pagos)})
+    return salida
+
+
+def meses_con_datos(repo: Repositorio) -> list[date]:
+    """Del primer al último mes con una factura o un pago, sin saltear meses vacíos."""
+    fechas = [f.periodo_hasta for f in repo.facturas()] + [p.fecha for p in repo.pagos()]
+    if not fechas:
+        return []
+    mes, ultimo = min(fechas).replace(day=1), max(fechas).replace(day=1)
+    meses = []
+    while mes <= ultimo:
+        meses.append(mes)
+        mes = date(mes.year + mes.month // 12, mes.month % 12 + 1, 1)
+    return meses
+
+
 def historial(repo: Repositorio, servicio_id: int) -> dict:
     return {"servicio": repo.servicio(servicio_id),
             "facturas": repo.facturas(servicio_id),

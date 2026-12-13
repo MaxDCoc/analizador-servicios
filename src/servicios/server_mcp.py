@@ -2,10 +2,7 @@
 
 import functools
 import re
-from dataclasses import fields, is_dataclass
 from datetime import date
-from decimal import Decimal
-from enum import Enum
 from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
@@ -18,32 +15,13 @@ from servicios.lectores import LECTORES
 from servicios.modelo import Categoria, EstadoHallazgo, GastoManual
 from servicios.montos import parsear_monto
 from servicios.repositorio import Repositorio
+from servicios.serializar import a_json
 
 INSTRUCCIONES = (
     "Analiza las facturas y pagos de servicios del usuario (luz, agua, internet, celular, suscripciones). "
     "Todos los montos y porcentajes vienen calculados por el server: usalos tal cual, no los recalcules. "
     "Un hallazgo 'para_revisar' no es un error confirmado; presentalo como algo a revisar."
 )
-
-
-def a_json(valor):
-    """Dataclasses, Decimal, fechas y enums a tipos JSON. Los montos salen como texto."""
-    if isinstance(valor, Decimal):
-        texto = format(valor.normalize(), "f")
-        return "0" if texto == "-0" else texto
-    if isinstance(valor, Enum):
-        return valor.value
-    if isinstance(valor, date):
-        return valor.isoformat()
-    if isinstance(valor, Path):
-        return str(valor)
-    if is_dataclass(valor):
-        return {f.name: a_json(getattr(valor, f.name)) for f in fields(valor)}
-    if isinstance(valor, dict):
-        return {str(k): a_json(v) for k, v in valor.items()}
-    if isinstance(valor, (list, tuple, set)):
-        return [a_json(v) for v in valor]
-    return valor
 
 
 def _mes(texto: str) -> date:
@@ -117,18 +95,7 @@ def crear_server(repo: Repositorio, nivel_subsidio: str | None = None) -> MCPSer
     @_seguro
     def listar_servicios() -> dict:
         """Lista los servicios conocidos con su id, el último monto y su fecha. Usá el id en las demás herramientas."""
-        salida = []
-        for s in repo.servicios():
-            facturas, pagos = repo.facturas(s.id), repo.pagos(s.id)
-            if facturas:
-                ultimo, fecha = facturas[-1].total, facturas[-1].periodo_hasta
-            elif pagos:
-                ultimo, fecha = pagos[-1].monto_ars, pagos[-1].fecha
-            else:
-                ultimo, fecha = None, None
-            salida.append({**a_json(s), "ultimo_monto": a_json(ultimo), "ultima_fecha": a_json(fecha),
-                           "facturas": len(facturas), "pagos": len(pagos)})
-        return {"servicios": salida}
+        return {"servicios": a_json(operaciones.listar_servicios(repo))}
 
     @server.tool()
     @_seguro
