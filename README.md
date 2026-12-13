@@ -81,6 +81,23 @@ La carpeta `ejemplos/` tiene datos inventados. Con el server conectado, pedile a
 
 > Cargá la carpeta `ejemplos`, decime por qué subió la luz y si hay algo raro.
 
+## Panel web
+
+Un tablero local con el gasto por mes y por categoría, qué puede estar mal (con "Ya lo revisé" y
+"Descartar"), cada servicio con su evolución y por qué cambió su último monto. Para cargar
+boletas y resúmenes, arrastralos a la página.
+
+```bash
+cd web && npm install && npm run build && cd ..
+uv run analizador-servicios-web
+```
+
+Abrí http://127.0.0.1:8765. Usa la misma base que el server MCP (`SERVICIOS_DB`) y atiende sólo en
+esta compu; los documentos que subís se leen en memoria y no se copian a ningún lado.
+
+Para trabajar en el panel: `uv run analizador-servicios-web` en una terminal y `npm run dev` en
+`web/` en otra (Vite reenvía `/api` al puerto 8765).
+
 ## Herramientas
 
 | Herramienta | Qué hace |
