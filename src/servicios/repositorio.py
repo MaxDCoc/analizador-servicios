@@ -11,6 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from servicios.deudas.modelo import Deuda, OrigenDeuda, OrigenTasa, TipoDeuda
+from servicios.deudas.presupuesto import ConfigPresupuesto, GastoPresupuesto
 from servicios.modelo import (
     es_referencia_real,
     Categoria, Concepto, Consumo, EstadoHallazgo, Factura, GastoManual, Gravedad, Hallazgo,
@@ -49,6 +50,11 @@ CREATE TABLE IF NOT EXISTS deudas (
     saldo TEXT NOT NULL, tna TEXT, tem TEXT, tasa_origen TEXT, pago_minimo TEXT, cuota TEXT,
     cuotas_restantes INTEGER, dia_vencimiento INTEGER, tna_punitoria TEXT, origen TEXT NOT NULL,
     acreedor TEXT, actualizada TEXT, pagada TEXT, cargos_futuros TEXT NOT NULL DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS presupuesto (
+    usuario_id INTEGER PRIMARY KEY, ingreso TEXT, colchon TEXT, excluidos TEXT NOT NULL DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS gastos_presupuesto (
+    id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL, descripcion TEXT NOT NULL, monto TEXT NOT NULL,
+    esencial INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS plan_guardado (
     usuario_id INTEGER PRIMARY KEY, metodo TEXT NOT NULL, monto TEXT NOT NULL, fecha_fin TEXT);
 """
@@ -412,6 +418,39 @@ class Repositorio:
             cargos_futuros=tuple((date.fromisoformat(a), Decimal(m)) for a, m in json.loads(f["cargos_futuros"])),
             id=f["id"])
 
+    # --- presupuesto ----------------------------------------------------------
+
+    def config_presupuesto(self) -> ConfigPresupuesto:
+        f = self._con.execute("SELECT * FROM presupuesto WHERE usuario_id=?", (self.usuario_id,)).fetchone()
+        if f is None:
+            return ConfigPresupuesto()
+        return ConfigPresupuesto(_a_dec(f["ingreso"]), _a_dec(f["colchon"]), tuple(json.loads(f["excluidos"])))
+
+    def guardar_config_presupuesto(self, c: ConfigPresupuesto) -> None:
+        self._con.execute(
+            "INSERT INTO presupuesto VALUES (?,?,?,?) ON CONFLICT (usuario_id) DO UPDATE SET"
+            " ingreso=excluded.ingreso, colchon=excluded.colchon, excluidos=excluded.excluidos",
+            (self.usuario_id, _dec_o_none(c.ingreso_mensual), _dec_o_none(c.colchon_mensual),
+             json.dumps(list(c.excluidos))))
+        self._confirmar()
+
+    def gastos_presupuesto(self) -> list[GastoPresupuesto]:
+        filas = self._con.execute("SELECT * FROM gastos_presupuesto WHERE usuario_id=? ORDER BY id", (self.usuario_id,))
+        return [GastoPresupuesto(f["descripcion"], Decimal(f["monto"]), bool(f["esencial"]), f["id"]) for f in filas]
+
+    def guardar_gasto_presupuesto(self, g: GastoPresupuesto) -> GastoPresupuesto:
+        cur = self._con.execute(
+            "INSERT INTO gastos_presupuesto (usuario_id, descripcion, monto, esencial) VALUES (?,?,?,?)",
+            (self.usuario_id, g.descripcion, _dec(g.monto), int(g.esencial)))
+        self._confirmar()
+        return replace(g, id=cur.lastrowid)
+
+    def borrar_gasto_presupuesto(self, id: int) -> None:
+        cur = self._con.execute("DELETE FROM gastos_presupuesto WHERE usuario_id=? AND id=?", (self.usuario_id, id))
+        self._confirmar()
+        if cur.rowcount == 0:
+            raise KeyError(id)
+
     # --- plan que la persona eligió seguir ------------------------------------
 
     def guardar_plan(self, metodo: str, monto: Decimal, fecha_fin: date | None) -> None:
@@ -433,5 +472,7 @@ for _nombre in ("obtener_o_crear_servicio", "servicios", "servicio", "documento_
                 "guardar_factura", "factura_del_periodo", "facturas", "guardar_pago", "pagos",
                 "guardar_gasto_manual", "gastos_manuales", "guardar_hallazgo", "hallazgos", "hallazgo",
                 "marcar_hallazgo", "guardar_deuda", "deudas", "deuda", "deuda_de_acreedor",
-                "marcar_deuda_pagada", "borrar_deuda", "guardar_plan", "plan_guardado"):
+                "marcar_deuda_pagada", "borrar_deuda", "guardar_plan", "plan_guardado", "config_presupuesto",
+                "guardar_config_presupuesto", "gastos_presupuesto", "guardar_gasto_presupuesto",
+                "borrar_gasto_presupuesto"):
     setattr(Repositorio, _nombre, _bloqueado(getattr(Repositorio, _nombre)))
