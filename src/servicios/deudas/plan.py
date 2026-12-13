@@ -135,7 +135,9 @@ def _correr(deudas: list[Deuda], monto: Decimal, metodo: Metodo, desde: date, ex
         serie.append(tuple(saldos))
         if all(s <= 0 for s in saldos) and not any(pendientes):
             return _Corrida(True, n, intereses, cierres, serie, interes_primer_mes)
-        if not hubo_cargos and sum(saldos) >= antes:
+        # En cero esperando una cuota a vencer no es "no baja": hay que seguir hasta pagarla.
+        esperando_cargo = sum(saldos) <= 0 and any(pendientes)
+        if not hubo_cargos and not esperando_cargo and sum(saldos) >= antes:
             return _Corrida(False, None, intereses, cierres, serie, interes_primer_mes)
     return _Corrida(False, None, intereses, cierres, serie, interes_primer_mes)
 

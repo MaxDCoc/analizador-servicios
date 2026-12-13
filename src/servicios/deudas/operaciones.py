@@ -168,7 +168,7 @@ def carta_para_negociar(repo: Repositorio, deuda_id: int, cuota_posible: Decimal
     d = repo.deuda(deuda_id)
     propuesta = (f"Hoy puedo pagar {pesos(cuota_posible)} por mes de forma sostenida. "
                  if cuota_posible else "Les pido que me indiquen qué opciones de cuotas tienen disponibles. ")
-    tasa = f" (TNA {str((d.tna * 100).normalize()).replace('.', ',')}%)" if d.tna else ""
+    tasa = f" (TNA {format((d.tna * 100).normalize(), 'f').replace('.', ',')}%)" if d.tna else ""
     return (
         f"Asunto: Pedido de plan de pagos - {d.nombre}\n\n"
         f"Hola. Soy titular de la {d.nombre}, con un saldo de {pesos(d.saldo)}{tasa}.\n\n"

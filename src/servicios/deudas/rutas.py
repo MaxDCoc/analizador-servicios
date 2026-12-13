@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from servicios.deudas import operaciones as op
-from servicios.deudas.herramientas import cambios_de_deuda, metodo, monto, nueva_deuda
+from servicios.deudas.herramientas import cambios_de_deuda, metodo, monto, monto_obligatorio, nueva_deuda
 from servicios.repositorio import Repositorio
 from servicios.serializar import a_json
 
@@ -127,18 +127,18 @@ def registrar_rutas(app: FastAPI, repo: Repositorio, hoy: date | None = None) ->
 
     @app.post("/api/plan")
     def seguir(p: PlanElegido):
-        r = op.seguir_plan(repo, monto(p.monto), metodo(p.metodo), _hoy())
+        r = op.seguir_plan(repo, monto_obligatorio(p.monto), metodo(p.metodo), _hoy())
         return {"guardado": True, "fecha_fin": a_json(r.fecha_fin)}
 
     @app.get("/api/plan/que_pasa_si")
     def que_pasa_si(monto_mensual: str, pago_unico: str = "0", extra_mensual: str = "0",
                     metodo_pago: str = "avalancha"):
-        return a_json(op.que_pasa_si(repo, monto(monto_mensual), metodo(metodo_pago),
+        return a_json(op.que_pasa_si(repo, monto_obligatorio(monto_mensual), metodo(metodo_pago),
                                      monto(pago_unico) or Decimal(0), monto(extra_mensual) or Decimal(0), _hoy()))
 
     @app.get("/api/plan/suscripciones")
     def suscripciones(monto_mensual: str, metodo_pago: str = "avalancha"):
-        return {"suscripciones": a_json(op.suscripciones_vs_deudas(repo, monto(monto_mensual), metodo(metodo_pago),
+        return {"suscripciones": a_json(op.suscripciones_vs_deudas(repo, monto_obligatorio(monto_mensual), metodo(metodo_pago),
                                                                     _hoy()))}
 
     @app.get("/api/vencimientos")

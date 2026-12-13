@@ -84,6 +84,14 @@ def test_cuotas_futuras_se_suman_en_su_mes():
     assert p.serie[2] == (D("0"),)
 
 
+def test_cuota_futura_lejana_no_corta_el_plan():
+    # el saldo de hoy se paga en diciembre; la cuota de marzo todavía viene: el plan sigue hasta pagarla
+    t = tarjeta("T", "1000", minimo="100", cargos_futuros=((date(2027, 3, 10), D("500")),))
+    p = calcular_plan([t], D("5000"), Metodo.AVALANCHA, HOY)
+    assert isinstance(p, Plan) and p.termina
+    assert p.meses == 4
+
+
 def test_no_alcanza_para_los_minimos():
     deudas = [tarjeta("A", "5000", "0.7", "1000", tna_punitoria=D("1.2")),
               tarjeta("B", "5000", "0.9", "1000")]

@@ -92,6 +92,12 @@ def test_carta_para_negociar(repo):
     assert "Tarjeta Mercado Pago" in carta and "$ 8.000" in carta and "plan de pagos" in carta
 
 
+def test_carta_escribe_la_tasa_sin_notacion_cientifica(repo):
+    d = repo.guardar_deuda(Deuda("Tarjeta Redonda", TipoDeuda.TARJETA, D("1000"), tna=D("0.90")))
+    carta = op.carta_para_negociar(repo, d.id)
+    assert "TNA 90%" in carta and "E+" not in carta
+
+
 def test_tasa_en_criollo():
     d = Deuda("T", TipoDeuda.TARJETA, D("1"), tna=D("0.83"))
     assert op.tasa_en_criollo(d) == "Unos $ 6,92 por mes por cada $ 100 que debés."

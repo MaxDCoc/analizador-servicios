@@ -21,9 +21,21 @@ def monto(texto: str | None, campo: str = "monto") -> Decimal | None:
     if texto is None or str(texto).strip() == "":
         return None
     try:
-        return parsear_monto(str(texto))
-    except ValueError:
+        valor = parsear_monto(str(texto))
+    except (ValueError, ArithmeticError):
         raise ValueError(f"{campo}: no entiendo el monto {texto!r}. Escribilo como 15000 o 15.000,50.") from None
+    if not valor.is_finite():
+        raise ValueError(f"{campo}: no entiendo el monto {texto!r}. Escribilo como 15000 o 15.000,50.")
+    if valor < 0:
+        raise ValueError(f"{campo}: el monto no puede ser negativo.")
+    return valor
+
+
+def monto_obligatorio(texto: str | None, campo: str = "monto") -> Decimal:
+    valor = monto(texto, campo)
+    if valor is None:
+        raise ValueError(f"{campo}: falta el monto. Escribilo como 15000 o 15.000,50.")
+    return valor
 
 
 def tasa(texto: str | None) -> Decimal | None:
@@ -35,7 +47,7 @@ def tasa(texto: str | None) -> Decimal | None:
         valor = Decimal(limpio)
     except InvalidOperation:
         raise ValueError(f"No entiendo la tasa {texto!r}. Escribila en porcentaje, por ejemplo 83 o 83,5.") from None
-    if not 0 <= valor <= 1000:
+    if not valor.is_finite() or not 0 <= valor <= 1000:
         raise ValueError("La tasa tiene que estar entre 0 y 1000 (en porcentaje anual).")
     return valor / 100
 
@@ -66,9 +78,7 @@ def nueva_deuda(nombre: str, tipo_: str, saldo: str, tna: str | None = None, pag
                 dia_vencimiento: int | None = None) -> Deuda:
     if not (nombre or "").strip():
         raise ValueError("La deuda necesita un nombre.")
-    s = monto(saldo, "saldo")
-    if s is None or s < 0:
-        raise ValueError("El saldo tiene que ser un monto de cero o más.")
+    s = monto_obligatorio(saldo, "saldo")
     t = tasa(tna)
     return Deuda(nombre.strip(), tipo(tipo_), s, tna=t, tasa_origen=OrigenTasa.PERSONA if t is not None else None,
                  pago_minimo=monto(pago_minimo, "pago_minimo"), cuota=monto(cuota, "cuota"),
@@ -81,7 +91,7 @@ def cambios_de_deuda(d: Deuda, nombre=None, saldo=None, tna=None, pago_minimo=No
     if nombre:
         cambios["nombre"] = nombre.strip()
     if saldo is not None:
-        cambios["saldo"] = monto(saldo, "saldo")
+        cambios["saldo"] = monto_obligatorio(saldo, "saldo")
     if tna is not None:
         cambios["tna"], cambios["tasa_origen"] = tasa(tna), OrigenTasa.PERSONA
     if pago_minimo is not None:
@@ -176,7 +186,7 @@ def registrar(server, repo: Repositorio, seguro) -> None:
     @seguro
     def seguir_plan(monto_mensual: str, metodo_pago: str = "avalancha") -> dict:
         """Guarda el plan que la persona decidió seguir; los avisos de seguimiento comparan contra este."""
-        p = op.seguir_plan(repo, monto(monto_mensual), metodo(metodo_pago))
+        p = op.seguir_plan(repo, monto_obligatorio(monto_mensual), metodo(metodo_pago))
         return {"guardado": True, "fecha_fin": a_json(p.fecha_fin), "aviso": p.aviso}
 
     @server.tool()
@@ -185,7 +195,7 @@ def registrar(server, repo: Repositorio, seguro) -> None:
                     metodo_pago: str = "avalancha") -> dict:
         """Cuánto antes se termina y cuántos intereses se ahorran con un pago extra hoy (aguinaldo, una venta)
         o con más plata por mes."""
-        return a_json(op.que_pasa_si(repo, monto(monto_mensual), metodo(metodo_pago),
+        return a_json(op.que_pasa_si(repo, monto_obligatorio(monto_mensual), metodo(metodo_pago),
                                      monto(pago_unico) or Decimal(0), monto(extra_mensual) or Decimal(0)))
 
     @server.tool()
@@ -193,7 +203,7 @@ def registrar(server, repo: Repositorio, seguro) -> None:
     def suscripciones_vs_deudas(monto_mensual: str, metodo_pago: str = "avalancha") -> dict:
         """Para cada suscripción (streaming, almacenamiento): cuánto antes se saldrían las deudas si esa plata
         fuera al plan. Es información para decidir, no una recomendación de dar de baja nada."""
-        return {"suscripciones": a_json(op.suscripciones_vs_deudas(repo, monto(monto_mensual), metodo(metodo_pago)))}
+        return {"suscripciones": a_json(op.suscripciones_vs_deudas(repo, monto_obligatorio(monto_mensual), metodo(metodo_pago)))}
 
     @server.tool()
     @seguro
