@@ -1,7 +1,7 @@
 // Pestaña Deudas: el plan para salir (en vivo mientras movés el monto), las tarjetas en el orden en que se
 // pagan, el presupuesto, "¿y si…?", suscripciones contra deudas y la carta para negociar.
 // Todos los números salen de la API; acá sólo se muestran.
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CampoPesos, Logo, sinMovimiento, useDemorado, useReordenAnimado } from './comun'
 import {
@@ -21,6 +21,7 @@ export function Deudas({ deudas, onCambio, avisar }: { deudas: Deuda[]; onCambio
   const [cartaDe, setCartaDe] = useState<Deuda | null>(null)
   const [recien, setRecien] = useState<number | null>(null)
   const montoPedido = useDemorado(monto, 250)
+  const cerrarCarta = useCallback(() => setCartaDe(null), [])
 
   const recargarPresupuesto = () => api.presupuesto().then(setPresupuesto).catch(() => setPresupuesto(null))
   useEffect(() => { recargarPresupuesto() }, [deudas])
@@ -32,7 +33,8 @@ export function Deudas({ deudas, onCambio, avisar }: { deudas: Deuda[]; onCambio
         setRespuesta(r)
         setError(null)
         // La primera vez sin monto, el plan usa lo disponible del presupuesto: lo mostramos en el campo.
-        if (!montoPedido) setMonto(String(Math.round(Number(r.tipo === 'plan' ? r.plan.monto_mensual : r.no_alcanza.monto_mensual))))
+        // Sólo si el campo sigue vacío: no pisa lo que la persona ya empezó a escribir.
+        if (!montoPedido) setMonto((actual) => actual || String(Math.round(Number(r.tipo === 'plan' ? r.plan.monto_mensual : r.no_alcanza.monto_mensual))))
       })
       .catch((e: Error) => {
         if (e.name === 'AbortError') return
@@ -45,7 +47,9 @@ export function Deudas({ deudas, onCambio, avisar }: { deudas: Deuda[]; onCambio
   const abiertas = deudas.filter((d) => !d.pagada)
   const pagadas = deudas.filter((d) => d.pagada)
   const plan = respuesta?.tipo === 'plan' ? respuesta.plan : null
-  const listo = Boolean(plan && plan.termina && abiertas.length && montoPedido === monto)
+  // Sólo se puede seguir el plan que está en pantalla: mismo monto y método que los controles.
+  const listo = Boolean(plan && plan.termina && abiertas.length && montoPedido === monto
+    && plan.metodo === metodo && Number(plan.monto_mensual) === Number(monto))
 
   async function marcar(d: Deuda, pagada: boolean) {
     try {
@@ -83,7 +87,8 @@ export function Deudas({ deudas, onCambio, avisar }: { deudas: Deuda[]; onCambio
     <div className="deudas-v">
       <div className="col">
         <section className="caja" aria-labelledby="plan-tit">
-          <Encabezado respuesta={respuesta} error={error} hayDeudas={abiertas.length > 0} monto={monto} />
+          <Encabezado respuesta={respuesta} error={error} hayDeudas={abiertas.length > 0}
+            todasCerradas={abiertas.length === 0 && pagadas.length > 0} monto={monto} />
           {abiertas.length > 0 && (
             <>
               <div className="controles">
@@ -138,18 +143,21 @@ export function Deudas({ deudas, onCambio, avisar }: { deudas: Deuda[]; onCambio
         <AgregarDeuda onAgregada={(d) => { onCambio(); avisar(`Agregaste ${d.nombre}.`) }} />
       </div>
 
-      {cartaDe && <Carta deuda={cartaDe} onCerrar={() => setCartaDe(null)} avisar={avisar} />}
+      {cartaDe && <Carta deuda={cartaDe} onCerrar={cerrarCarta} avisar={avisar} />}
     </div>
   )
 }
 
 // ---------------------------------------------------------------- encabezado
 
-function Encabezado({ respuesta, error, hayDeudas, monto }: {
-  respuesta: RespuestaPlan | null; error: string | null; hayDeudas: boolean; monto: string
+function Encabezado({ respuesta, error, hayDeudas, todasCerradas, monto }: {
+  respuesta: RespuestaPlan | null; error: string | null; hayDeudas: boolean; todasCerradas: boolean; monto: string
 }) {
   let titulo: string, bajada: string
-  if (!hayDeudas) {
+  if (todasCerradas) {
+    titulo = 'Cerraste todas tus deudas'
+    bajada = 'Si aparece una nueva, la anotás acá al lado o subís el resumen en Documentos.'
+  } else if (!hayDeudas) {
     titulo = 'No tenés deudas cargadas'
     bajada = 'Subí el resumen de tu tarjeta en Documentos o anotá un préstamo acá al lado.'
   } else if (error) {
@@ -221,7 +229,7 @@ const miles = (v: number) => (v >= 1e6 ? `$ ${(v / 1e6).toLocaleString('es-AR', 
 function Curva({ plan, deudas }: { plan: Plan; deudas: Deuda[] }) {
   const caja = useRef<HTMLDivElement>(null)
   const [W, setW] = useState(700)
-  const [punto, setPunto] = useState<number | null>(null)
+  const [puntoElegido, setPunto] = useState<number | null>(null)
   useEffect(() => {
     const el = caja.current
     if (!el) return
@@ -232,6 +240,8 @@ function Curva({ plan, deudas }: { plan: Plan; deudas: Deuda[] }) {
 
   const serie = plan.serie.map((fila) => fila.map(Number))
   const n = serie.length - 1
+  // Si llega un plan más corto con el mouse encima, el globo se queda en el último mes y no se rompe.
+  const punto = puntoElegido === null ? null : Math.min(puntoElegido, n)
   if (n < 1 || !plan.deudas.length) return null
   const H = 250, x0 = 58, y0 = 24, w = W - x0 - 10, h = 190
   const total = (fila: number[]) => fila.reduce((a, b) => a + b, 0)
@@ -458,20 +468,25 @@ function PresupuestoCaja({ presupuesto, onCambio, avisar, usar }: {
   presupuesto: Presupuesto | null; onCambio: () => void; avisar: Avisar; usar: (disponible: string) => void
 }) {
   const [ingreso, setIngreso] = useState('')
+  // El colchón arranca vacío (con el valor actual de sugerencia): si no se toca, no se cambia;
+  // vaciado vuelve al 5% del ingreso; con un número queda fijo.
   const [colchon, setColchon] = useState('')
+  const [colchonTocado, setColchonTocado] = useState(false)
   const [gasto, setGasto] = useState({ descripcion: '', monto: '', esencial: true })
   const [error, setError] = useState<string | null>(null)
+  const ingresoGuardado = presupuesto?.ingreso ? String(Math.round(Number(presupuesto.ingreso))) : ''
 
-  useEffect(() => {
-    if (!presupuesto) return
-    setIngreso(presupuesto.ingreso ? String(Math.round(Number(presupuesto.ingreso))) : '')
-    setColchon(String(Math.round(Number(presupuesto.colchon))))
-  }, [presupuesto])
+  useEffect(() => { setIngreso(ingresoGuardado) }, [ingresoGuardado])
 
   async function guardarConfig() {
     setError(null)
     try {
-      await api.configurar({ ingreso_mensual: ingreso || '0', colchon_mensual: colchon || '0' })
+      await api.configurar({
+        ingreso_mensual: ingreso, // vacío = sin ingreso cargado
+        ...(colchonTocado ? (colchon ? { colchon_mensual: colchon } : { colchon_por_defecto: true }) : {}),
+      })
+      setColchon('')
+      setColchonTocado(false)
       onCambio()
       avisar('Presupuesto guardado.')
     } catch (e) {
@@ -505,8 +520,10 @@ function PresupuestoCaja({ presupuesto, onCambio, avisar, usar }: {
       <div className="form">
         <div className="fila">
           <CampoPesos id="p-ingreso" etiqueta="Te entra por mes" valor={ingreso} onCambio={setIngreso} />
-          <CampoPesos id="p-colchon" etiqueta="Colchón para imprevistos" valor={colchon} onCambio={setColchon}
-            ayuda="Si lo dejás vacío, aparto el 5% de lo que te entra." />
+          <CampoPesos id="p-colchon" etiqueta="Colchón para imprevistos" valor={colchon}
+            onCambio={(v) => { setColchon(v); setColchonTocado(true) }}
+            sugerencia={Math.round(Number(presupuesto.colchon)).toLocaleString('es-AR')}
+            ayuda="Si lo borrás y guardás, aparto el 5% de lo que te entra." />
         </div>
         <div className="pie"><button className="boton chico" onClick={guardarConfig}>Guardar</button></div>
       </div>

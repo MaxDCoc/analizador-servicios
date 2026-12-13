@@ -100,15 +100,16 @@ export function Linea({ valores, color }: { valores: number[]; color: string }) 
 }
 
 // Campo de pesos: muestra con puntos de miles y devuelve sólo dígitos.
-export function CampoPesos({ id, valor, onCambio, grande, etiqueta, ayuda }: {
+export function CampoPesos({ id, valor, onCambio, grande, etiqueta, ayuda, sugerencia }: {
   id: string; valor: string; onCambio: (digitos: string) => void; grande?: boolean; etiqueta: string; ayuda?: string
+  sugerencia?: string
 }) {
   return (
     <div className="campo">
       <label htmlFor={id}>{etiqueta}</label>
       <div className={`entrada${grande ? ' grande' : ''}`}>
         <span className="gris">$</span>
-        <input id={id} inputMode="numeric" autoComplete="off" value={valor ? Number(valor).toLocaleString('es-AR') : ''}
+        <input id={id} inputMode="numeric" autoComplete="off" placeholder={sugerencia} value={valor ? Number(valor).toLocaleString('es-AR') : ''}
           onChange={(e) => onCambio(e.target.value.replace(/\D/g, '').slice(0, 12))}
           aria-describedby={ayuda ? `${id}-ayuda` : undefined} />
       </div>
