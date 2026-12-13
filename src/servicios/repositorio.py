@@ -10,6 +10,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from servicios.deudas.modelo import Deuda, OrigenDeuda, OrigenTasa, TipoDeuda
+from servicios.deudas.presupuesto import ConfigPresupuesto, GastoPresupuesto
 from servicios.modelo import (
     es_referencia_real,
     Categoria, Concepto, Consumo, EstadoHallazgo, Factura, GastoManual, Gravedad, Hallazgo,
@@ -43,6 +45,18 @@ CREATE TABLE IF NOT EXISTS hallazgos (
     gravedad TEXT NOT NULL, descripcion TEXT NOT NULL, evidencia TEXT NOT NULL,
     clave TEXT NOT NULL, estado TEXT NOT NULL,
     UNIQUE (usuario_id, clave));
+CREATE TABLE IF NOT EXISTS deudas (
+    id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL, nombre TEXT NOT NULL, tipo TEXT NOT NULL,
+    saldo TEXT NOT NULL, tna TEXT, tem TEXT, tasa_origen TEXT, pago_minimo TEXT, cuota TEXT,
+    cuotas_restantes INTEGER, dia_vencimiento INTEGER, tna_punitoria TEXT, origen TEXT NOT NULL,
+    acreedor TEXT, actualizada TEXT, pagada TEXT, cargos_futuros TEXT NOT NULL DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS presupuesto (
+    usuario_id INTEGER PRIMARY KEY, ingreso TEXT, colchon TEXT, excluidos TEXT NOT NULL DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS gastos_presupuesto (
+    id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL, descripcion TEXT NOT NULL, monto TEXT NOT NULL,
+    esencial INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS plan_guardado (
+    usuario_id INTEGER PRIMARY KEY, metodo TEXT NOT NULL, monto TEXT NOT NULL, fecha_fin TEXT);
 """
 
 
@@ -327,8 +341,138 @@ class Repositorio:
                         f["clave"], EstadoHallazgo(f["estado"]), f["id"])
 
 
+    # --- deudas --------------------------------------------------------------
+
+    _CAMPOS_DEUDA = ("nombre", "tipo", "saldo", "tna", "tem", "tasa_origen", "pago_minimo", "cuota",
+                     "cuotas_restantes", "dia_vencimiento", "tna_punitoria", "origen", "acreedor",
+                     "actualizada", "pagada", "cargos_futuros")
+
+    def _valores_deuda(self, d: Deuda) -> tuple:
+        def texto(v):
+            if v is None:
+                return None
+            if isinstance(v, Decimal):
+                return _dec(v)
+            if isinstance(v, date):
+                return v.isoformat()
+            return v.value if hasattr(v, "value") else v
+        cargos = json.dumps([[f.isoformat(), _dec(m)] for f, m in d.cargos_futuros])
+        return tuple(texto(getattr(d, c)) for c in self._CAMPOS_DEUDA[:-1]) + (cargos,)
+
+    def guardar_deuda(self, d: Deuda) -> Deuda:
+        """Inserta la deuda si no tiene id; si lo tiene, la reemplaza (KeyError si no existe)."""
+        valores = self._valores_deuda(d)
+        if d.id is None:
+            cur = self._con.execute(
+                f"INSERT INTO deudas (usuario_id, {', '.join(self._CAMPOS_DEUDA)})"
+                f" VALUES (?{',?' * len(self._CAMPOS_DEUDA)})", (self.usuario_id, *valores))
+            self._confirmar()
+            return replace(d, id=cur.lastrowid)
+        cur = self._con.execute(
+            f"UPDATE deudas SET {', '.join(c + '=?' for c in self._CAMPOS_DEUDA)} WHERE usuario_id=? AND id=?",
+            (*valores, self.usuario_id, d.id))
+        self._confirmar()
+        if cur.rowcount == 0:
+            raise KeyError(d.id)
+        return d
+
+    def deudas(self, incluir_pagadas: bool = False) -> list[Deuda]:
+        sql = "SELECT * FROM deudas WHERE usuario_id=?" + ("" if incluir_pagadas else " AND pagada IS NULL")
+        return [self._deuda(f) for f in self._con.execute(sql + " ORDER BY id", (self.usuario_id,))]
+
+    def deuda(self, id: int) -> Deuda:
+        fila = self._con.execute("SELECT * FROM deudas WHERE usuario_id=? AND id=?", (self.usuario_id, id)).fetchone()
+        if fila is None:
+            raise KeyError(id)
+        return self._deuda(fila)
+
+    def deuda_de_acreedor(self, acreedor: str) -> Deuda | None:
+        fila = self._con.execute("SELECT * FROM deudas WHERE usuario_id=? AND acreedor=? ORDER BY id LIMIT 1",
+                                 (self.usuario_id, acreedor)).fetchone()
+        return None if fila is None else self._deuda(fila)
+
+    def marcar_deuda_pagada(self, id: int, fecha: date | None) -> None:
+        """Con fecha la cierra; con None la vuelve a abrir."""
+        cur = self._con.execute("UPDATE deudas SET pagada=? WHERE usuario_id=? AND id=?",
+                                (None if fecha is None else fecha.isoformat(), self.usuario_id, id))
+        self._confirmar()
+        if cur.rowcount == 0:
+            raise KeyError(id)
+
+    def borrar_deuda(self, id: int) -> None:
+        cur = self._con.execute("DELETE FROM deudas WHERE usuario_id=? AND id=?", (self.usuario_id, id))
+        self._confirmar()
+        if cur.rowcount == 0:
+            raise KeyError(id)
+
+    @staticmethod
+    def _deuda(f: sqlite3.Row) -> Deuda:
+        fecha = lambda v: None if v is None else date.fromisoformat(v)  # noqa: E731
+        return Deuda(
+            nombre=f["nombre"], tipo=TipoDeuda(f["tipo"]), saldo=Decimal(f["saldo"]), tna=_a_dec(f["tna"]),
+            tem=_a_dec(f["tem"]), tasa_origen=None if f["tasa_origen"] is None else OrigenTasa(f["tasa_origen"]),
+            pago_minimo=_a_dec(f["pago_minimo"]), cuota=_a_dec(f["cuota"]), cuotas_restantes=f["cuotas_restantes"],
+            dia_vencimiento=f["dia_vencimiento"], tna_punitoria=_a_dec(f["tna_punitoria"]),
+            origen=OrigenDeuda(f["origen"]), acreedor=f["acreedor"], actualizada=fecha(f["actualizada"]),
+            pagada=fecha(f["pagada"]),
+            cargos_futuros=tuple((date.fromisoformat(a), Decimal(m)) for a, m in json.loads(f["cargos_futuros"])),
+            id=f["id"])
+
+    # --- presupuesto ----------------------------------------------------------
+
+    def config_presupuesto(self) -> ConfigPresupuesto:
+        f = self._con.execute("SELECT * FROM presupuesto WHERE usuario_id=?", (self.usuario_id,)).fetchone()
+        if f is None:
+            return ConfigPresupuesto()
+        return ConfigPresupuesto(_a_dec(f["ingreso"]), _a_dec(f["colchon"]), tuple(json.loads(f["excluidos"])))
+
+    def guardar_config_presupuesto(self, c: ConfigPresupuesto) -> None:
+        self._con.execute(
+            "INSERT INTO presupuesto VALUES (?,?,?,?) ON CONFLICT (usuario_id) DO UPDATE SET"
+            " ingreso=excluded.ingreso, colchon=excluded.colchon, excluidos=excluded.excluidos",
+            (self.usuario_id, _dec_o_none(c.ingreso_mensual), _dec_o_none(c.colchon_mensual),
+             json.dumps(list(c.excluidos))))
+        self._confirmar()
+
+    def gastos_presupuesto(self) -> list[GastoPresupuesto]:
+        filas = self._con.execute("SELECT * FROM gastos_presupuesto WHERE usuario_id=? ORDER BY id", (self.usuario_id,))
+        return [GastoPresupuesto(f["descripcion"], Decimal(f["monto"]), bool(f["esencial"]), f["id"]) for f in filas]
+
+    def guardar_gasto_presupuesto(self, g: GastoPresupuesto) -> GastoPresupuesto:
+        cur = self._con.execute(
+            "INSERT INTO gastos_presupuesto (usuario_id, descripcion, monto, esencial) VALUES (?,?,?,?)",
+            (self.usuario_id, g.descripcion, _dec(g.monto), int(g.esencial)))
+        self._confirmar()
+        return replace(g, id=cur.lastrowid)
+
+    def borrar_gasto_presupuesto(self, id: int) -> None:
+        cur = self._con.execute("DELETE FROM gastos_presupuesto WHERE usuario_id=? AND id=?", (self.usuario_id, id))
+        self._confirmar()
+        if cur.rowcount == 0:
+            raise KeyError(id)
+
+    # --- plan que la persona eligió seguir ------------------------------------
+
+    def guardar_plan(self, metodo: str, monto: Decimal, fecha_fin: date | None) -> None:
+        self._con.execute(
+            "INSERT INTO plan_guardado VALUES (?,?,?,?) ON CONFLICT (usuario_id) DO UPDATE SET"
+            " metodo=excluded.metodo, monto=excluded.monto, fecha_fin=excluded.fecha_fin",
+            (self.usuario_id, metodo, _dec(monto), None if fecha_fin is None else fecha_fin.isoformat()))
+        self._confirmar()
+
+    def plan_guardado(self) -> dict | None:
+        f = self._con.execute("SELECT * FROM plan_guardado WHERE usuario_id=?", (self.usuario_id,)).fetchone()
+        if f is None:
+            return None
+        return {"metodo": f["metodo"], "monto": Decimal(f["monto"]),
+                "fecha_fin": None if f["fecha_fin"] is None else date.fromisoformat(f["fecha_fin"])}
+
+
 for _nombre in ("obtener_o_crear_servicio", "servicios", "servicio", "documento_cargado", "registrar_documento",
                 "guardar_factura", "factura_del_periodo", "facturas", "guardar_pago", "pagos",
                 "guardar_gasto_manual", "gastos_manuales", "guardar_hallazgo", "hallazgos", "hallazgo",
-                "marcar_hallazgo"):
+                "marcar_hallazgo", "guardar_deuda", "deudas", "deuda", "deuda_de_acreedor",
+                "marcar_deuda_pagada", "borrar_deuda", "guardar_plan", "plan_guardado", "config_presupuesto",
+                "guardar_config_presupuesto", "gastos_presupuesto", "guardar_gasto_presupuesto",
+                "borrar_gasto_presupuesto"):
     setattr(Repositorio, _nombre, _bloqueado(getattr(Repositorio, _nombre)))

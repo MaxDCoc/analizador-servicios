@@ -3,6 +3,8 @@
 import io
 import re
 from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
 from typing import Protocol
 
 from servicios.fuentes.archivo import Documento
@@ -15,11 +17,32 @@ class Duda:
     motivo: str
 
 
+@dataclass(frozen=True)
+class ResumenTarjeta:
+    """Lo que un resumen de tarjeta dice que se debe (diseño de deudas, 5.1). Tasas: 0.83 = 83%."""
+    acreedor: str
+    cierre: date
+    vencimiento: date
+    total: Decimal  # en pesos
+    minimo: Decimal | None = None
+    tna: Decimal | None = None
+    tem: Decimal | None = None
+    tna_punitoria: Decimal | None = None
+    cuotas_a_vencer: tuple[tuple[date, Decimal], ...] = ()
+    total_usd: Decimal | None = None
+
+
 @dataclass
 class ResultadoLectura:
     facturas: list[Factura] = field(default_factory=list)
     pagos: list[Pago] = field(default_factory=list)
     dudas: list[Duda] = field(default_factory=list)
+    resumenes: list[ResumenTarjeta] = field(default_factory=list)
+
+
+def porcentaje(texto: str) -> Decimal:
+    """"83,05" u "83.05" → 0.8305"""
+    return Decimal(texto.replace(",", ".")) / 100
 
 
 class Lector(Protocol):

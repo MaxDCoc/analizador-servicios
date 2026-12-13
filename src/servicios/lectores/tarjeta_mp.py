@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Callable
 
 from servicios.fuentes.archivo import Documento
-from servicios.lectores.base import Duda, ResultadoLectura, servicio_por_comercio, texto_pdf
+from servicios.lectores.base import Duda, ResultadoLectura, ResumenTarjeta, porcentaje, servicio_por_comercio, texto_pdf
 from servicios.modelo import MedioPago, Pago
 from servicios.montos import parsear_monto
 
@@ -41,9 +41,38 @@ def _cierre(texto: str, hoy: date) -> date:
     return cierre if cierre <= hoy else date(hoy.year - 1, mes, d)
 
 
+def _vencimiento(texto: str, cierre: date) -> date:
+    m = re.search(r"Vencimiento actual (\d{1,2}) de ([a-z]+)", texto)
+    if m is None or m.group(2) not in _MESES:
+        return cierre
+    d, mes = int(m.group(1)), _MESES.index(m.group(2)) + 1
+    return date(cierre.year + (1 if mes < cierre.month else 0), mes, d)
+
+
+def _tasa_despues_de(titulo: str, texto: str) -> Decimal | None:
+    m = re.search(rf"{titulo}[^\n]*\n(?:[^\n]*\n){{0,3}}?[^\n]*TNA (\d+(?:,\d+)?)%", texto)
+    return None if m is None else porcentaje(m.group(1))
+
+
+def resumen_de(texto: str, cierre: date) -> ResumenTarjeta | None:
+    """Lo que se debe según el resumen. El mínimo viene sin coma ("$ 10.00000" son $ 10.000,00)."""
+    total = re.search(rf"^Total a pagar \$ ({_MONTO})", texto, re.MULTILINE)
+    if total is None:
+        return None
+    minimo = re.search(r"El mínimo a pagar es\s*\$ ([\d.]+)", texto)
+    return ResumenTarjeta(
+        acreedor="Tarjeta Mercado Pago", cierre=cierre, vencimiento=_vencimiento(texto, cierre),
+        total=parsear_monto(total.group(1)),
+        minimo=None if minimo is None else Decimal(minimo.group(1).replace(".", "")) / 100,
+        tna=_tasa_despues_de("Tasa de intereses de financiación", texto),
+        tna_punitoria=_tasa_despues_de("Tasa de intereses punitorios", texto))
+
+
 def leer_texto(texto: str, hoy: date | None = None) -> ResultadoLectura:
     r = ResultadoLectura()
     cierre = _cierre(texto, hoy or date.today())
+    if (resumen := resumen_de(texto, cierre)) is not None:
+        r.resumenes.append(resumen)
     m = re.search(rf"^Consumos \$ ({_MONTO})", texto, re.MULTILINE)
     if m is None:
         raise ValueError("El resumen de la tarjeta no tiene el total de consumos.")

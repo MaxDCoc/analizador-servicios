@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuentas claras (maqueta, datos inventados)</title>
+<style>
+@font-face { font-family: 'Archivo'; src: url('archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+
+/* Fondo gris neutro, superficies blancas, verde como color de la marca y de "vas bien".
+   Amarillo resaltador = algo para revisar. Rojo = probable error. Las deudas usan tres
+   colores de la paleta categórica validada, el mismo en la tarjeta y en el gráfico. */
+:root {
+  color-scheme: light;
+  --fondo: #eceee9;
+  --sup: #ffffff;
+  --sup-2: #f5f6f3;
+  --tinta: #15181a;
+  --tinta-2: #5d645f;
+  --tinta-3: #8b928d;
+  --borde: #dde1db;
+  --verde: #0b6e4f;
+  --verde-suave: #dcefe6;
+  --resaltador: #ffe45c;
+  --error: #c0392b;
+  --error-suave: #fbe3df;
+  --d1: #257de0; --d2: #6a4ce2; --d3: #f47230;
+  --serie-agua: #257de0; --serie-luz: #f47230; --serie-celular: #ee7fac;
+  --serie-streaming: #008a17; --serie-almacenamiento: #6a4ce2; --serie-otro: #ec4647;
+  --sombra: 0 1px 0 #d6dad3, 0 8px 24px -16px #2b3a3166;
+}
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --fondo: #0f1211;
+  --sup: #181c1a;
+  --sup-2: #1f2421;
+  --tinta: #eceeec;
+  --tinta-2: #a2aaa5;
+  --tinta-3: #747d78;
+  --borde: #2a302c;
+  --verde: #46c98f;
+  --verde-suave: #173327;
+  --resaltador: #e9c949;
+  --error: #f2786f;
+  --error-suave: #3a1d1a;
+  --d1: #338ced; --d2: #9887ef; --d3: #e76624;
+  --serie-agua: #338ced; --serie-luz: #e76624; --serie-celular: #e24d8b;
+  --serie-streaming: #0aac23; --serie-almacenamiento: #9887ef; --serie-otro: #eb6263;
+  --sombra: 0 1px 0 #00000055, 0 10px 28px -18px #000000aa;
+}
+
+* { box-sizing: border-box; }
+html { font-family: 'Archivo', system-ui, sans-serif; font-size: 15px; line-height: 1.45; color: var(--tinta); background: var(--fondo); -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-height: 100dvh; }
+h1, h2, h3, p { margin: 0; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gris { color: var(--tinta-2); }
+:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- barra */
+.barra { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--fondo) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde); }
+.barra-in { max-width: 1240px; margin: 0 auto; padding: 0 24px; height: 60px; display: flex; align-items: center; gap: 28px; }
+.marca { display: flex; align-items: center; gap: 9px; font-weight: 750; font-stretch: 112%; font-size: 1.02rem; letter-spacing: -0.01em; }
+.marca b { width: 26px; height: 26px; border-radius: 7px; background: var(--verde); color: var(--sup); display: grid; place-items: center; font-size: 0.8rem; font-stretch: 125%; }
+:root[data-tema='oscuro'] .marca b { color: #0f1211; }
+.pestanas { display: flex; gap: 4px; height: 100%; }
+.pestanas button { background: none; border: 0; padding: 0 12px; font-weight: 600; color: var(--tinta-2); position: relative; }
+.pestanas button[aria-current='page'] { color: var(--tinta); }
+.pestanas button[aria-current='page']::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--tinta); }
+.pestanas .cuenta { margin-left: 6px; font-size: 0.74rem; font-weight: 700; background: var(--resaltador); color: #15181a; border-radius: 4px; padding: 1px 5px; vertical-align: 1px; }
+.barra .subir { margin-left: auto; }
+.boton { background: var(--tinta); color: var(--sup); border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 650; white-space: nowrap; transition: transform 100ms, opacity 150ms; }
+.boton:hover { opacity: 0.88; }
+.boton:active { transform: translateY(1px); }
+.boton.chico { padding: 5px 10px; font-size: 0.87rem; border-radius: 6px; }
+.boton.claro { background: var(--sup-2); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--borde); }
+
+.hoja { max-width: 1240px; margin: 0 auto; padding: 28px 24px 80px; }
+.vista[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- inicio */
+.inicio { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.col { display: grid; gap: 20px; min-width: 0; }
+.caja { background: var(--sup); border-radius: 14px; box-shadow: var(--sombra); padding: 20px; min-width: 0; }
+.caja-tit { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.caja-tit h2 { font-size: 1.05rem; font-weight: 700; }
+.caja-tit a, .vinculo { color: var(--verde); font-weight: 650; font-size: 0.9rem; text-decoration: none; background: none; border: 0; padding: 0; }
+.vinculo:hover, .caja-tit a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* el mes: sin caja, apoyado en el fondo */
+.mes { padding: 4px 2px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 24px; align-items: end; }
+.mes-nav { display: flex; align-items: center; gap: 6px; font-weight: 650; }
+.mes-nav button { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--borde); background: var(--sup); display: grid; place-items: center; font-size: 1rem; line-height: 1; }
+.mes-nav button:disabled { opacity: 0.35; cursor: default; }
+.mes-nav span { min-width: 9.5ch; }
+.total { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 750; font-stretch: 116%; letter-spacing: -0.03em; line-height: 1; margin-top: 10px; }
+.total small { font-size: 0.5em; font-weight: 600; letter-spacing: 0; margin-right: 4px; color: var(--tinta-2); vertical-align: 0.5em; }
+.delta { display: inline-flex; gap: 6px; align-items: baseline; margin-top: 10px; font-size: 0.93rem; }
+.chip { font-weight: 700; font-size: 0.82rem; border-radius: 5px; padding: 1px 6px; }
+.chip.sube { background: var(--error-suave); color: var(--error); }
+.chip.baja { background: var(--verde-suave); color: var(--verde); }
+.historia { display: flex; align-items: end; gap: 6px; height: 74px; }
+.historia button { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; }
+.historia i { display: block; width: 22px; border-radius: 4px 4px 0 0; background: var(--borde); transition: background 150ms; }
+.historia button[aria-pressed='true'] i { background: var(--tinta); }
+.historia span { font-size: 0.72rem; color: var(--tinta-3); text-transform: lowercase; }
+.historia button[aria-pressed='true'] span { color: var(--tinta); font-weight: 700; }
+
+.reparto { grid-column: 1 / -1; display: grid; gap: 12px; }
+.tira { display: flex; height: 14px; gap: 2px; }
+.tira i { display: block; height: 100%; transition: flex-grow 400ms cubic-bezier(.2,.8,.2,1); }
+.tira i:first-child { border-radius: 4px 0 0 4px; }
+.tira i:last-child { border-radius: 0 4px 4px 0; }
+.categorias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 18px; }
+.categorias li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 0.92rem; }
+.categorias i { width: 10px; height: 10px; border-radius: 3px; }
+.categorias .num { font-weight: 650; }
+
+/* comercio: logo armado con iniciales y el color del comercio */
+.logo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 0.74rem; font-stretch: 112%; letter-spacing: -0.02em; flex: none; color: #fff; }
+.logo.claro-txt { color: #1a1a1a; }
+
+/* para revisar: bandeja */
+.bandeja li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--borde); transition: opacity 220ms, transform 220ms; }
+.bandeja li:first-child { border-top: 0; padding-top: 2px; }
+.bandeja .logo { grid-row: span 2; }
+.bandeja .tit { font-weight: 650; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.marca-revisar { font-size: 0.74rem; font-weight: 750; border-radius: 4px; padding: 1px 6px; background: var(--resaltador); color: #15181a; }
+.marca-error { font-size: 0.74rem; font-weight: 750; border-radius: 4px; padding: 1px 6px; background: var(--error-suave); color: var(--error); }
+.bandeja .monto { font-weight: 700; text-align: right; }
+.bandeja .cuerpo { grid-column: 2 / -1; color: var(--tinta-2); font-size: 0.93rem; max-width: 62ch; }
+.bandeja .acciones { grid-column: 2 / -1; display: flex; gap: 8px; margin-top: 8px; }
+.bandeja li.fuera { opacity: 0; transform: translateX(10px); }
+.bandeja-vacia { color: var(--tinta-2); padding: 6px 0; }
+
+/* servicios */
+.tabla { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.tabla th { text-align: left; font-size: 0.8rem; font-weight: 650; color: var(--tinta-3); padding: 0 8px 8px; white-space: nowrap; }
+.tabla td { padding: 9px 8px; border-top: 1px solid var(--borde); vertical-align: middle; }
+.tabla .der { text-align: right; }
+.tabla .quien { display: flex; align-items: center; gap: 10px; }
+.tabla .quien .logo { width: 28px; height: 28px; border-radius: 7px; font-size: 0.64rem; }
+.tabla .quien small { display: block; color: var(--tinta-3); font-size: 0.8rem; }
+.tabla tbody tr:hover td { background: var(--sup-2); }
+
+/* vencimientos */
+.vence li { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--borde); }
+.vence li:first-child { border-top: 0; padding-top: 0; }
+.dia { border-radius: 9px; overflow: hidden; text-align: center; box-shadow: inset 0 0 0 1px var(--borde); }
+.dia b { display: block; font-size: 1.15rem; font-weight: 750; font-stretch: 112%; line-height: 1.5; }
+.dia span { display: block; font-size: 0.68rem; font-weight: 700; background: var(--sup-2); color: var(--tinta-2); text-transform: lowercase; }
+.vence li.pronto .dia span { background: var(--tinta); color: var(--sup); }
+.vence .que { font-weight: 650; }
+.vence .que small { display: block; color: var(--tinta-2); font-weight: 400; font-size: 0.86rem; }
+
+/* resumen de deudas */
+.libre { font-size: 1.5rem; font-weight: 720; font-stretch: 110%; letter-spacing: -0.015em; line-height: 1.15; }
+.libre-sub { color: var(--tinta-2); margin-top: 6px; font-size: 0.93rem; }
+.pila { display: flex; margin: 18px 0 14px; }
+.mini { width: 124px; height: 64px; border-radius: 8px; margin-right: -30px; padding: 7px 9px; color: #fff; font-size: 0.68rem; font-weight: 700; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 6px 14px -8px #00000088, inset 0 0 0 1px #ffffff22; }
+.mini .num { font-size: 0.78rem; }
+.progreso { display: grid; gap: 6px; font-size: 0.86rem; }
+.progreso .tira { height: 8px; }
+
+/* ---------------------------------------------------------------- deudas */
+.deudas-v { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+.plan-cab { display: grid; gap: 4px; }
+.plan-cab h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 740; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.1; }
+.plan-cab p { color: var(--tinta-2); max-width: 60ch; }
+.controles { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: end; margin: 20px 0 6px; }
+.campo { display: grid; gap: 6px; }
+.campo label, .campo .et { font-size: 0.8rem; font-weight: 650; color: var(--tinta-2); }
+.campo .entrada { display: flex; align-items: center; gap: 4px; background: var(--sup-2); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--borde); padding: 0 10px; }
+.campo input { font: inherit; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; width: 8ch; border: 0; background: none; color: var(--tinta); padding: 8px 0; }
+.campo input:focus { outline: none; }
+.campo .entrada:focus-within { box-shadow: inset 0 0 0 2px var(--verde); }
+.seg { display: inline-flex; background: var(--sup-2); border-radius: 9px; padding: 3px; box-shadow: inset 0 0 0 1px var(--borde); }
+.seg button { border: 0; background: none; border-radius: 7px; padding: 7px 12px; font-weight: 650; color: var(--tinta-2); }
+.seg button[aria-pressed='true'] { background: var(--sup); color: var(--tinta); box-shadow: 0 1px 3px #00000022; }
+.ayuda { font-size: 0.86rem; color: var(--tinta-2); max-width: 58ch; }
+.comparo { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 14px; font-size: 0.92rem; }
+.comparo div { display: grid; }
+.comparo b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.comparo .peor b { color: var(--error); }
+
+.curva { position: relative; margin-top: 14px; }
+.curva svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rot { fill: var(--tinta-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.linea-eje { stroke: var(--borde); }
+.cierre line { stroke: var(--tinta); stroke-dasharray: 2 3; }
+.cierre text { fill: var(--tinta); font-size: 11px; font-weight: 700; }
+.guia { stroke: var(--tinta); stroke-width: 1; }
+.globo { position: absolute; top: 0; pointer-events: none; background: var(--sup); box-shadow: var(--sombra), inset 0 0 0 1px var(--borde); border-radius: 9px; padding: 8px 10px; font-size: 0.82rem; min-width: 170px; }
+.globo b { display: block; margin-bottom: 4px; }
+/* las tarjetas son objetos: mismo color en claro y oscuro, con texto que se lea encima */
+.tarjeta.mp { background: #1f6cc4; }
+.tarjeta.bru { background: #5b3fd0; }
+.tarjeta.pre { background: #f47230; color: #1a1208; }
+.tarjeta.pre .orden { background: #1a12081f; }
+.tarjeta.pre .estimada { border-bottom-color: #1a1208aa; }
+.tarjeta.pre .sello { color: #1a1208; border-color: #1a1208; }
+.globo div { display: flex; justify-content: space-between; gap: 12px; }
+.globo i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+.tarjetas { display: grid; gap: 14px; }
+.tarjeta { position: relative; border-radius: 14px; padding: 16px 18px; color: #fff; min-height: 150px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; box-shadow: 0 14px 30px -18px #000000aa, inset 0 0 0 1px #ffffff26; overflow: hidden; isolation: isolate; transition: transform 200ms; }
+.tarjeta .arriba { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.tarjeta .orden { font-size: 0.75rem; font-weight: 750; background: #ffffff2b; border-radius: 5px; padding: 2px 7px; }
+.tarjeta .nombre { font-weight: 700; font-size: 1.02rem; }
+.tarjeta .tasa { font-size: 0.82rem; opacity: 0.85; }
+.tarjeta .saldo { font-size: 1.9rem; font-weight: 760; font-stretch: 114%; letter-spacing: -0.02em; align-self: end; }
+.tarjeta .abajo { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.85rem; }
+.tarjeta .abajo button { background: #ffffff; color: #15181a; border: 0; border-radius: 6px; padding: 5px 10px; font-weight: 700; font-size: 0.82rem; }
+.tarjeta.pagada { filter: grayscale(1) brightness(0.92); }
+.tarjeta.pagada .saldo { text-decoration: line-through; text-decoration-thickness: 2px; }
+.estimada { border-bottom: 1px dotted #ffffffaa; cursor: help; }
+.sello { position: absolute; right: 18px; top: 42%; pointer-events: none; font-weight: 850; font-stretch: 125%; font-size: 1.9rem; letter-spacing: 0.05em; color: #fff; border: 3px solid #fff; border-radius: 7px; padding: 6px 12px 3px; transform: rotate(-10deg); }
+.sello.cae { animation: cae 420ms cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes cae { 0% { opacity: 0; transform: rotate(-18deg) scale(2); } 100% { opacity: 1; transform: rotate(-10deg) scale(1); } }
+.aviso { font-size: 0.82rem; color: var(--tinta-3); margin-top: 16px; }
+
+/* ---------------------------------------------------------------- documentos */
+.soltar { border: 2px dashed var(--borde); border-radius: 14px; padding: 36px; display: grid; gap: 8px; justify-items: start; background: var(--sup); }
+.soltar h1 { font-size: 1.5rem; font-weight: 740; font-stretch: 110%; }
+.leidos { margin-top: 20px; }
+
+@media (max-width: 980px) {
+  .inicio, .deudas-v { grid-template-columns: minmax(0, 1fr); }
+  .categorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .barra-in { gap: 12px; padding: 0 14px; }
+  .marca span, .barra .subir { display: none; }
+  .hoja { padding: 18px 14px 64px; }
+  .mes { grid-template-columns: 1fr; }
+  .tabla .ocultable { display: none; }
+  .categorias { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="barra-in">
+    <p class="marca"><b>$</b><span>Cuentas claras</span></p>
+    <nav class="pestanas" aria-label="Secciones">
+      <button data-vista="inicio" aria-current="page">Inicio</button>
+      <button data-vista="deudas">Deudas</button>
+      <button data-vista="documentos">Documentos</button>
+    </nav>
+    <button class="boton subir" data-vista-ir="documentos">Subir resumen</button>
+  </div>
+</header>
+
+<main class="hoja">
+  <!-- ================================================= INICIO -->
+  <div class="vista inicio" id="inicio">
+    <div class="col">
+      <section class="mes" aria-label="Gasto del mes">
+        <div>
+          <div class="mes-nav">
+            <button id="ant" aria-label="Mes anterior">‹</button>
+            <span id="mes-nombre"></span>
+            <button id="sig" aria-label="Mes siguiente">›</button>
+          </div>
+          <p class="total num" id="total"></p>
+          <p class="delta" id="delta"></p>
+        </div>
+        <div class="historia" id="historia" role="group" aria-label="Elegí el mes"></div>
+        <div class="reparto">
+          <div class="tira" id="tira" aria-hidden="true"></div>
+          <ul class="categorias" id="categorias"></ul>
+        </div>
+      </section>
+
+      <section class="caja">
+        <div class="caja-tit"><h2>Para revisar</h2><span class="gris num" id="cuantos"></span></div>
+        <ul class="bandeja" id="bandeja"></ul>
+      </section>
+
+      <section class="caja">
+        <div class="caja-tit"><h2>Servicios</h2><span class="gris">último pago de cada uno</span></div>
+        <table class="tabla">
+          <thead><tr><th>Servicio</th><th class="ocultable">Cuándo</th><th class="ocultable">Cómo</th><th class="der">Monto</th><th class="der">Contra el anterior</th></tr></thead>
+          <tbody id="servicios"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="caja">
+        <div class="caja-tit"><h2>Se viene</h2><span class="gris">próximos 15 días</span></div>
+        <ul class="vence">
+          <li class="pronto"><div class="dia"><b>09</b><span>dic</span></div><p class="que">Tarjeta Brubank<small>Total del resumen</small></p><p class="num">$ 58.210</p></li>
+          <li class="pronto"><div class="dia"><b>10</b><span>dic</span></div><p class="que">Tarjeta Mercado Pago<small>Mínimo $ 19.460</small></p><p class="num">$ 64.870</p></li>
+          <li><div class="dia"><b>13</b><span>dic</span></div><p class="que">Préstamo Mercado Pago<small>Cuota 3 de 12</small></p><p class="num">$ 10.950</p></li>
+          <li><div class="dia"><b>20</b><span>dic</span></div><p class="que">DPEC<small>Estimado por la última boleta</small></p><p class="num">≈ $ 71.000</p></li>
+        </ul>
+      </section>
+
+      <section class="caja">
+        <div class="caja-tit"><h2>Deudas</h2><button class="vinculo" data-vista-ir="deudas">Ver el plan</button></div>
+        <p class="libre" id="libre"></p>
+        <p class="libre-sub" id="libre-sub"></p>
+        <div class="pila" id="pila"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================================================= DEUDAS -->
+  <div class="vista deudas-v" id="deudas" hidden>
+    <section class="caja">
+      <div class="plan-cab">
+        <h1 id="plan-tit"></h1>
+        <p>Pagás el mínimo de todas. Lo que sobra va entero a una sola hasta cerrarla, y después a la siguiente.</p>
+      </div>
+      <div class="controles">
+        <div class="campo">
+          <label for="monto">Puedo poner por mes</label>
+          <div class="entrada"><span class="gris">$</span><input id="monto" inputmode="numeric" value="70.000"></div>
+        </div>
+        <div class="campo">
+          <span class="et" id="met-et">Qué pago primero</span>
+          <div class="seg" role="group" aria-labelledby="met-et">
+            <button data-metodo="avalancha" aria-pressed="true">La que más interés cobra</button>
+            <button data-metodo="bola" aria-pressed="false">La más chica</button>
+          </div>
+        </div>
+      </div>
+      <p class="ayuda" id="ayuda"></p>
+      <div class="comparo" id="comparo"></div>
+      <div class="curva" id="curva">
+        <svg id="curva-svg" viewBox="0 0 700 250" role="img" aria-label="Cuánto debés mes a mes"></svg>
+        <div class="globo" id="globo" hidden></div>
+      </div>
+      <p class="aviso">Cálculo con los números de tus resúmenes. No es asesoramiento financiero profesional.</p>
+    </section>
+    <section class="tarjetas" id="tarjetas" aria-label="Tus deudas en el orden en que se pagan"></section>
+  </div>
+
+  <!-- ================================================= DOCUMENTOS -->
+  <div class="vista" id="documentos" hidden>
+    <section class="soltar">
+      <h1>Arrastrá tus boletas y resúmenes</h1>
+      <p class="gris">PDF de SECHEEP, Aguas de Corrientes, Mercado Pago, ARQ y Brubank. Se leen en esta compu y no se mandan a ningún lado.</p>
+      <button class="boton">Elegir archivos</button>
+    </section>
+    <section class="caja leidos">
+      <div class="caja-tit"><h2>Ya leídos</h2><span class="gris">12 documentos</span></div>
+      <table class="tabla">
+        <thead><tr><th>Documento</th><th>De</th><th class="der">Movimientos</th></tr></thead>
+        <tbody>
+          <tr><td>Resumen noviembre</td><td>Tarjeta Mercado Pago</td><td class="der num">23</td></tr>
+          <tr><td>Resumen noviembre</td><td>Tarjeta Brubank</td><td class="der num">9</td></tr>
+          <tr><td>Boleta período 10</td><td>SECHEEP</td><td class="der num">1</td></tr>
+          <tr><td>Estado de cuenta octubre</td><td>ARQ</td><td class="der num">14</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<script>
+const q = new URLSearchParams(location.search)
+const oscuro = q.get('tema') ? q.get('tema') === 'oscuro' : matchMedia('(prefers-color-scheme: dark)').matches
+document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro'
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
+const pesos = (n) => '$ ' + Math.round(n).toLocaleString('es-AR')
+const $ = (id) => document.getElementById(id)
+
+// ------------------------------------------------------------- navegación
+function ir(vista) {
+  document.querySelectorAll('.vista').forEach((v) => v.hidden = v.id !== vista)
+  document.querySelectorAll('.pestanas button').forEach((b) => b.toggleAttribute('aria-current', b.dataset.vista === vista))
+  document.querySelectorAll('.pestanas button[aria-current]').forEach((b) => b.setAttribute('aria-current', 'page'))
+  if (vista === 'deudas') plan()
+  scrollTo(0, 0)
+}
+document.querySelectorAll('[data-vista]').forEach((b) => b.onclick = () => ir(b.dataset.vista))
+document.querySelectorAll('[data-vista-ir]').forEach((b) => b.onclick = () => ir(b.dataset.vistaIr))
+
+// ------------------------------------------------------------- datos de ejemplo
+const MESES = ['Agosto', 'Septiembre', 'Octubre', 'Noviembre']
+const CAT = [['luz', 'Luz'], ['agua', 'Agua'], ['celular', 'Celular'], ['streaming', 'Streaming'], ['almacenamiento', 'Almacenamiento'], ['otro', 'Otros']]
+const GASTO = [
+  { luz: 41200, agua: 0, celular: 0, streaming: 0, almacenamiento: 0, otro: 0 },
+  { luz: 96300, agua: 21800, celular: 39900, streaming: 22450, almacenamiento: 0, otro: 4700 },
+  { luz: 36850, agua: 22300, celular: 31200, streaming: 0, almacenamiento: 0, otro: 8930 },
+  { luz: 71480, agua: 23940, celular: 7200, streaming: 24610, almacenamiento: 6890, otro: 9850 },
+]
+const COMERCIO = {
+  DPEC: ['#f2b705', 'DP', true], SECHEEP: ['#1d4e89', 'SE'], 'Aguas de Corrientes': ['#0096c7', 'AC'],
+  'Google One': ['#4285f4', 'G1'], Movistar: ['#019df4', 'M'], 'Mercado Libre': ['#ffe600', 'ML', true],
+  Netflix: ['#e50914', 'N'], 'YouTube Premium': ['#ff0000', 'YT'],
+}
+const logo = (n, extra = '') => { const [c, t, claro] = COMERCIO[n]; return `<span class="logo ${claro ? 'claro-txt' : ''} ${extra}" style="background:${c}" aria-hidden="true">${t}</span>` }
+const suma = (d) => Object.values(d).reduce((a, b) => a + b, 0)
+let mes = 3
+
+function pintarMes() {
+  const d = GASTO[mes], t = suma(d)
+  $('mes-nombre').textContent = `${MESES[mes]} 2026`
+  $('ant').disabled = mes === 0; $('sig').disabled = mes === GASTO.length - 1
+  $('total').innerHTML = `<small>$</small>${Math.round(t).toLocaleString('es-AR')}`
+  if (mes > 0) {
+    const p = suma(GASTO[mes - 1]), pct = Math.round((t - p) / p * 100)
+    $('delta').innerHTML = `<span class="chip ${pct > 0 ? 'sube' : 'baja'}">${pct > 0 ? '+' : '−'}${Math.abs(pct)}%</span><span class="gris">contra ${MESES[mes - 1].toLowerCase()}, ${pesos(p)}</span>`
+  } else $('delta').innerHTML = '<span class="gris">Primer mes con datos</span>'
+  const max = Math.max(...GASTO.map(suma))
+  $('historia').innerHTML = GASTO.map((g, i) => `<button aria-pressed="${i === mes}" aria-label="${MESES[i]}: ${pesos(suma(g))}" data-i="${i}"><i style="height:${Math.max(4, suma(g) / max * 54)}px"></i><span>${MESES[i].slice(0, 3)}</span></button>`).join('')
+  $('historia').querySelectorAll('button').forEach((b) => b.onclick = () => { mes = +b.dataset.i; pintarMes() })
+  const partes = CAT.filter(([c]) => d[c] > 0).sort((a, b) => d[b[0]] - d[a[0]])
+  $('tira').innerHTML = partes.map(([c]) => `<i style="flex-grow:${d[c]};background:var(--serie-${c})"></i>`).join('')
+  $('categorias').innerHTML = partes.map(([c, n]) => `<li><i style="background:var(--serie-${c})"></i><span>${n}</span><span class="num">${pesos(d[c])}</span></li>`).join('')
+}
+$('ant').onclick = () => { mes--; pintarMes() }
+$('sig').onclick = () => { mes++; pintarMes() }
+
+const REVISAR = [
+  { n: 'Movistar', tipo: 'error', t: 'Pago duplicado', monto: 7200, c: 'Dos pagos iguales el mismo día, el 15 de noviembre, con distinto número de operación.' },
+  { n: 'Google One', tipo: 'revisar', t: 'Suscripción nueva', monto: 6890, c: 'Primer cobro el 8 de noviembre. Si no la reconocés, revisá quién la contrató.' },
+  { n: 'Mercado Libre', tipo: 'revisar', t: 'Subió 57%', monto: 4990, c: 'Antes pagabas $ 3.180. Si no cambiaste de plan, es un aumento de precio.' },
+]
+function bandeja() {
+  $('cuantos').textContent = REVISAR.length ? `${REVISAR.length} ${REVISAR.length === 1 ? 'cosa' : 'cosas'}` : ''
+  document.querySelector('.pestanas .cuenta')?.remove()
+  $('bandeja').innerHTML = REVISAR.length ? REVISAR.map((r, i) => `<li data-i="${i}">
+      ${logo(r.n)}
+      <p class="tit">${r.n} <span class="${r.tipo === 'error' ? 'marca-error' : 'marca-revisar'}">${r.t}</span></p>
+      <p class="monto num">${pesos(r.monto)}</p>
+      <p class="cuerpo">${r.c}</p>
+      <div class="acciones"><button class="boton chico">Ya lo revisé</button><button class="boton chico claro">${r.tipo === 'error' ? 'No es un error' : 'Es correcto'}</button></div>
+    </li>`).join('') : '<li class="bandeja-vacia">Nada para revisar. Te avisamos cuando aparezca algo raro.</li>'
+  $('bandeja').querySelectorAll('.acciones button').forEach((b) => b.onclick = () => {
+    const li = b.closest('li'); li.classList.add('fuera')
+    setTimeout(() => { REVISAR.splice(+li.dataset.i, 1); bandeja() }, 230)
+  })
+}
+
+const SERVICIOS = [
+  ['DPEC', 'Luz', '4 nov', 'Débito Brubank', 71480, '+ $ 34.630', 'sube'],
+  ['SECHEEP', 'Luz', '18 oct', 'Mercado Pago', 36850, 'igual', ''],
+  ['Aguas de Corrientes', 'Agua', '30 nov', 'Mercado Pago', 23940, '+ $ 1.640', 'sube'],
+  ['Google One', 'Almacenamiento', '8 nov', 'Tarjeta ARQ', 6890, 'nuevo', ''],
+  ['Movistar', 'Celular', '15 nov', 'Mercado Pago', 7200, '− $ 24.000', 'baja'],
+  ['Mercado Libre', 'Otros', '3 nov', 'Tarjeta Mercado Pago', 4990, '+ $ 1.810', 'sube'],
+  ['Netflix', 'Streaming', '8 nov', 'Tarjeta ARQ', 4890, 'dos cobros', ''],
+  ['YouTube Premium', 'Streaming', '29 nov', 'Tarjeta Brubank', 2600, 'nuevo', ''],
+]
+$('servicios').innerHTML = SERVICIOS.map(([n, cat, f, como, m, dif, s]) => `<tr>
+  <td><div class="quien">${logo(n)}<div>${n}<small>${cat}</small></div></div></td>
+  <td class="num gris ocultable">${f}</td><td class="gris ocultable">${como}</td>
+  <td class="der num"><b>${pesos(m)}</b></td>
+  <td class="der">${s ? `<span class="chip ${s} num">${dif}</span>` : `<span class="gris">${dif}</span>`}</td></tr>`).join('')
+
+// ------------------------------------------------------------- deudas
+const DEUDAS = [
+  { id: 'mp', nombre: 'Tarjeta Mercado Pago', saldo: 64870, tna: 0.83, minimo: 19460, color: '--d1' },
+  { id: 'bru', nombre: 'Tarjeta Brubank', saldo: 58210, tna: 0.72, minimo: 11900, color: '--d2' },
+  { id: 'pre', nombre: 'Préstamo Mercado Pago', saldo: 82000, tna: 0.95, minimo: 10950, color: '--d3', estimada: true },
+]
+let metodo = 'avalancha'
+const pagadas = new Set()
+const nombreMes = (m) => new Date(2026, 11 + m, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
+const corto = (m) => new Date(2026, 11 + m, 1).toLocaleDateString('es-AR', { month: 'short' }).replace('.', '')
+
+function simular(presupuesto, como) {
+  const ds = DEUDAS.filter((d) => !pagadas.has(d.id)).map((d) => ({ ...d, resto: d.saldo, fin: null }))
+  const orden = [...ds].sort(como === 'avalancha' ? (a, b) => b.tna - a.tna : (a, b) => a.saldo - b.saldo)
+  const minimos = ds.reduce((a, d) => a + d.minimo, 0)
+  if (!ds.length) return { orden, meses: 0, interes: 0, serie: [] }
+  if (presupuesto < minimos) return { falta: minimos - presupuesto, orden, serie: [] }
+  const serie = [Object.fromEntries(ds.map((d) => [d.id, d.resto]))]
+  let interes = 0, m = 0
+  while (ds.some((d) => d.resto > 0.5) && m < 240) {
+    m++
+    for (const d of ds) if (d.resto > 0) { const i = d.resto * d.tna / 12; d.resto += i; interes += i }
+    let libre = presupuesto
+    for (const d of ds) if (d.resto > 0) { const p = Math.min(d.minimo, d.resto); d.resto -= p; libre -= p }
+    for (const d of orden) if (d.resto > 0 && libre > 0) { const p = Math.min(libre, d.resto); d.resto -= p; libre -= p }
+    for (const d of ds) { if (d.resto < 0.5) d.resto = 0; if (!d.resto && !d.fin) d.fin = m }
+    serie.push(Object.fromEntries(ds.map((d) => [d.id, d.resto])))
+  }
+  return { orden, meses: m, interes, serie }
+}
+const monto = () => Number($('monto').value.replace(/\D/g, '')) || 0
+
+function resumenInicio() {
+  const r = simular(70000, 'avalancha')
+  const debes = DEUDAS.filter((d) => !pagadas.has(d.id)).reduce((a, d) => a + d.saldo, 0)
+  $('libre').textContent = debes ? `Debés ${pesos(debes)}` : 'No debés nada'
+  $('libre-sub').textContent = debes ? `Poniendo $ 70.000 por mes, quedás libre en ${nombreMes(r.meses - 1)}.` : 'Cerraste todas tus deudas.'
+  $('pila').innerHTML = DEUDAS.filter((d) => !pagadas.has(d.id)).map((d) => `<div class="mini" style="background:var(${d.color})"><span>${{ mp: 'Tarjeta MP', bru: 'Brubank', pre: 'Préstamo MP' }[d.id]}</span><span class="num">${pesos(d.saldo)}</span></div>`).join('')
+}
+
+function plan(animar) {
+  const m = monto(), r = simular(m, metodo), otro = simular(m, metodo === 'avalancha' ? 'bola' : 'avalancha')
+  if (!r.orden.length) { $('plan-tit').textContent = 'No te quedan deudas.'; $('ayuda').textContent = ''; $('comparo').innerHTML = ''; $('curva-svg').innerHTML = '' }
+  else if (r.falta) {
+    $('plan-tit').textContent = `Te faltan ${pesos(r.falta)} por mes para cubrir los mínimos`
+    $('ayuda').textContent = 'Primero pagá luz, agua y gas. Después, hablá con cada banco antes del vencimiento: pedir un plan de pagos sale más barato que atrasarse. No tomes un préstamo nuevo para pagar otro.'
+    $('comparo').innerHTML = ''; $('curva-svg').innerHTML = ''
+  } else {
+    $('plan-tit').textContent = `Quedás libre en ${nombreMes(r.meses - 1)}`
+    $('ayuda').textContent = metodo === 'avalancha'
+      ? 'Empezar por la más cara es lo que menos intereses te cuesta.'
+      : 'Empezar por la más chica te deja cerrar una deuda antes; a mucha gente eso la ayuda a no abandonar.'
+    const dif = otro.interes - r.interes
+    $('comparo').innerHTML = `<div><span class="gris">Intereses en total</span><b>${pesos(r.interes)}</b></div>
+      <div><span class="gris">Meses</span><b>${r.meses}</b></div>
+      <div class="${dif < 0 ? 'peor' : ''}"><span class="gris">Contra el otro orden</span><b>${dif === 0 ? 'igual' : (dif > 0 ? 'ahorrás ' : 'pagás ') + pesos(Math.abs(dif)) + (dif > 0 ? '' : ' más')}</b></div>`
+    curva(r)
+  }
+  const todas = [...r.orden, ...DEUDAS.filter((d) => pagadas.has(d.id))]
+  $('tarjetas').innerHTML = todas.map((d, i) => {
+    const pag = pagadas.has(d.id)
+    const tasa = d.estimada ? `<span class="estimada" title="El resumen no informa la tasa: usamos la que publica la entidad.">tasa estimada ${Math.round(d.tna * 100)}%</span>` : `tasa ${Math.round(d.tna * 100)}% anual`
+    return `<article class="tarjeta ${d.id} ${pag ? 'pagada' : ''}">
+      <div class="arriba"><div><p class="nombre">${d.nombre}</p><p class="tasa">${tasa}</p></div>${pag ? '' : `<span class="orden">${i === 0 ? 'Ahora' : i + 1 + 'º'}</span>`}</div>
+      <p class="saldo num">${pesos(d.saldo)}</p>
+      <div class="abajo"><span>${pag ? 'Cerrada' : r.falta ? `Mínimo ${pesos(d.minimo)}` : `La cerrás en ${nombreMes((d.fin ?? 1) - 1)}`}</span>${pag ? '' : `<button data-id="${d.id}">Ya la pagué</button>`}</div>
+      ${pag ? `<span class="sello ${animar === d.id ? 'cae' : ''}" aria-hidden="true">PAGADA</span>` : ''}
+    </article>`
+  }).join('')
+  $('tarjetas').querySelectorAll('button[data-id]').forEach((b) => b.onclick = () => { pagadas.add(b.dataset.id); plan(b.dataset.id); resumenInicio() })
+}
+
+function curva(r) {
+  const svg = $('curva-svg'), W = Math.round(svg.parentElement.clientWidth) || 700, H = 250, x0 = 58, y0 = 22, w = W - x0 - 8, h = 190
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+  const ids = r.orden.map((d) => d.id), n = r.serie.length - 1
+  const tot = (s) => ids.reduce((a, id) => a + s[id], 0)
+  const max = tot(r.serie[0]) * 1.05
+  const X = (i) => x0 + i / n * w, Y = (v) => y0 + h - v / max * h
+  let out = ''
+  for (const v of [0, 100000, 200000].filter((v) => v < max)) out += `<line class="linea-eje" x1="${x0}" x2="${x0 + w}" y1="${Y(v)}" y2="${Y(v)}"/><text class="rot" x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end">${v ? '$ ' + v / 1000 + ' mil' : '$ 0'}</text>`
+  // áreas apiladas: la que se paga primero abajo
+  let base = r.serie.map(() => 0)
+  ids.forEach((id) => {
+    const arriba = r.serie.map((s, i) => base[i] + s[id])
+    const ida = arriba.map((v, i) => `${X(i)},${Y(v)}`).join(' L')
+    const vuelta = base.map((v, i) => `${X(i)},${Y(v)}`).reverse().join(' L')
+    out += `<path d="M${ida} L${vuelta} Z" fill="var(${DEUDAS.find((d) => d.id === id).color})" stroke="var(--sup)" stroke-width="1.5" stroke-linejoin="round"/>`
+    base = arriba
+  })
+  // una marca por mes de cierre, con todas las deudas que se cierran ese mes
+  const cierres = {}
+  r.orden.forEach((d) => { if (d.fin) (cierres[d.fin] ??= []).push({ mp: 'tarjeta MP', bru: 'Brubank', pre: 'préstamo' }[d.id]) })
+  for (const [fin, quienes] of Object.entries(cierres)) out += `<g class="cierre"><line x1="${X(fin)}" x2="${X(fin)}" y1="${y0 - 6}" y2="${y0 + h}"/><text x="${X(fin) - 5}" y="${y0 - 10}" text-anchor="end">Cerrás ${quienes.join(' y ')}</text></g>`
+  // el punto i es la deuda después de pagar i meses: 0 es hoy
+  const paso = n > 8 ? 2 : 1
+  for (let i = 0; i <= n; i += paso) out += `<text class="rot" x="${X(i)}" y="${y0 + h + 18}" text-anchor="middle">${i ? corto(i - 1) : 'hoy'}</text>`
+  out += `<line class="guia" id="guia" y1="${y0}" y2="${y0 + h}" visibility="hidden"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="transparent" id="toque"/>`
+  svg.innerHTML = out
+  const toque = $('toque'), guia = $('guia'), globo = $('globo')
+  toque.onmousemove = (e) => {
+    const p = svg.getBoundingClientRect(), xv = (e.clientX - p.left) / p.width * W
+    const i = Math.max(0, Math.min(n, Math.round((xv - x0) / w * n)))
+    guia.setAttribute('x1', X(i)); guia.setAttribute('x2', X(i)); guia.setAttribute('visibility', 'visible')
+    const s = r.serie[i]
+    globo.innerHTML = `<b>${i ? 'Después de pagar ' + nombreMes(i - 1) : 'Hoy'}</b>` + r.orden.map((d) => `<div><span><i style="background:var(${d.color})"></i>${d.nombre.replace('Tarjeta ', '')}</span><span class="num">${pesos(s[d.id])}</span></div>`).join('') + `<div style="margin-top:4px;font-weight:700"><span>Total</span><span class="num">${pesos(tot(s))}</span></div>`
+    globo.hidden = false
+    const px = X(i) / W * p.width
+    globo.style.left = (px > p.width / 2 ? px - globo.offsetWidth - 12 : px + 12) + 'px'
+  }
+  toque.onmouseleave = () => { guia.setAttribute('visibility', 'hidden'); globo.hidden = true }
+}
+
+$('monto').oninput = (e) => { const v = e.target.value.replace(/\D/g, ''); e.target.value = v ? Number(v).toLocaleString('es-AR') : ''; plan() }
+document.querySelectorAll('[data-metodo]').forEach((b) => b.onclick = () => {
+  metodo = b.dataset.metodo
+  document.querySelectorAll('[data-metodo]').forEach((o) => o.setAttribute('aria-pressed', o === b))
+  plan()
+})
+
+pintarMes(); bandeja(); resumenInicio(); plan()
+if (q.get('vista')) ir(q.get('vista'))
+</script>
+</body>
+</html>
