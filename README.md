@@ -104,6 +104,7 @@ Para trabajar en el panel: `uv run analizador-servicios-web` en una terminal y `
 |---|---|
 | `cargar_documento(ruta)` | Lee un documento y lo guarda. Devuelve qué entendió y qué datos quedaron en duda |
 | `cargar_carpeta(ruta)` | Lo mismo para una carpeta |
+| `cargar_correo(ruta)` | Las facturas adjuntas a mails guardados: un `.eml`, un export `.mbox` (Google Takeout, Thunderbird) o una carpeta con varios. No se conecta a tu casilla ni pide contraseñas |
 | `agregar_gasto_manual(descripcion, monto, frecuencia, categoria)` | Gastos sin comprobante |
 | `listar_servicios()` | Servicios con su id y último monto |
 | `historial(servicio_id, desde, hasta)` | Facturas y pagos de un servicio |

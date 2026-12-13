@@ -11,6 +11,7 @@ from servicios import operaciones
 from servicios.carga import cargar
 from servicios.configuracion import nivel_subsidio, ruta_base
 from servicios.fuentes.archivo import documentos_de
+from servicios.fuentes.correo import documentos_de_correo
 from servicios.lectores import LECTORES
 from servicios.modelo import Categoria, EstadoHallazgo, GastoManual
 from servicios.montos import parsear_monto
@@ -57,6 +58,14 @@ def crear_server(repo: Repositorio, nivel_subsidio: str | None = None) -> MCPSer
     def _resultado_carga(r) -> dict:
         return a_json(r)
 
+    def _cargar_varios(docs) -> dict:
+        resultados = [cargar(doc, repo, LECTORES) for doc in docs]
+        resumen = {"cargados": 0, "ya_cargados": 0, "sin_lector": 0, "errores": 0}
+        claves = {"cargado": "cargados", "ya_cargado": "ya_cargados", "sin_lector": "sin_lector", "error": "errores"}
+        for r in resultados:
+            resumen[claves[r.estado]] += 1
+        return {"resumen": resumen, "resultados": [_resultado_carga(r) for r in resultados]}
+
     @server.tool()
     @_seguro
     def cargar_documento(ruta: str) -> dict:
@@ -71,12 +80,14 @@ def crear_server(repo: Repositorio, nivel_subsidio: str | None = None) -> MCPSer
         """Carga todos los documentos de una carpeta (sin entrar en subcarpetas)."""
         if not Path(ruta).is_dir():
             raise FileNotFoundError(f"No existe la carpeta: {ruta}")
-        resultados = [cargar(doc, repo, LECTORES) for doc in documentos_de(Path(ruta))]
-        resumen = {"cargados": 0, "ya_cargados": 0, "sin_lector": 0, "errores": 0}
-        claves = {"cargado": "cargados", "ya_cargado": "ya_cargados", "sin_lector": "sin_lector", "error": "errores"}
-        for r in resultados:
-            resumen[claves[r.estado]] += 1
-        return {"resumen": resumen, "resultados": [_resultado_carga(r) for r in resultados]}
+        return _cargar_varios(documentos_de(Path(ruta)))
+
+    @server.tool()
+    @_seguro
+    def cargar_correo(ruta: str) -> dict:
+        """Carga las facturas adjuntas a mails guardados: un .eml, un export .mbox (por ejemplo de
+        Google Takeout) o una carpeta con varios. No se conecta a la casilla ni pide contraseñas."""
+        return _cargar_varios(documentos_de_correo(Path(ruta)))
 
     @server.tool()
     @_seguro

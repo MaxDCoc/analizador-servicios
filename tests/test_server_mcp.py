@@ -9,7 +9,7 @@ from servicios.server_mcp import crear_server
 
 DATOS = Path(__file__).parent / "datos"
 
-HERRAMIENTAS = {"cargar_documento", "cargar_carpeta", "agregar_gasto_manual", "listar_servicios",
+HERRAMIENTAS = {"cargar_documento", "cargar_carpeta", "cargar_correo", "agregar_gasto_manual", "listar_servicios",
                 "historial", "explicar_aumento", "buscar_problemas", "evidencia_hallazgo",
                 "marcar_hallazgo", "resumen_mensual"}
 
@@ -53,7 +53,7 @@ def _sin_floats(valor) -> bool:
     return True
 
 
-async def test_lista_las_diez_herramientas(cliente):
+async def test_lista_las_once_herramientas(cliente):
     nombres = {t.name for t in (await cliente.list_tools()).tools}
     assert nombres == HERRAMIENTAS
 
@@ -124,3 +124,17 @@ async def test_gasto_manual_en_resumen(cliente):
         {"mes": "2026-03", "por_categoria": {"streaming": "5000"}, "total": "5000"}
     assert "error" in await llamar(cliente, "agregar_gasto_manual", descripcion="x", monto="1",
                                    frecuencia="semanal")
+
+
+async def test_cargar_correo_carga_los_adjuntos(cliente, tmp_path):
+    from email.message import EmailMessage
+    m = EmailMessage()
+    m["Subject"] = "Tu factura"
+    m.set_content("Adjunta.")
+    m.add_attachment((DATOS / "luz_marzo.json").read_bytes(), maintype="application", subtype="json",
+                     filename="luz_marzo.json")
+    (tmp_path / "factura.eml").write_bytes(m.as_bytes())
+    r = await llamar(cliente, "cargar_correo", ruta=str(tmp_path / "factura.eml"))
+    assert r["resumen"]["cargados"] == 1
+    assert r["resultados"][0]["ruta"].endswith("luz_marzo.json")
+    assert "error" in await llamar(cliente, "cargar_correo", ruta=str(tmp_path / "no-existe.mbox"))
