@@ -38,6 +38,7 @@ class MedioPago(StrEnum):
     MERCADO_PAGO = "mercado_pago"
     ARQ = "arq"
     TARJETA = "tarjeta"
+    BRUBANK = "brubank"
     MANUAL = "manual"
     OTRO = "otro"
 

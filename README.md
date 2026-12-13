@@ -108,7 +108,10 @@ El server lee las boletas PDF de los proveedores que ya tienen lector, y cualqui
 | Claro (internet + Prime Video) | Pendiente |
 | Mercado Pago (resumen de cuenta PDF) | Listo: toma los pagos a servicios conocidos |
 | Tarjeta de crédito Mercado Pago (resumen PDF) | Listo: toma los pagos a servicios conocidos |
-| ARQ (movimientos) | Pendiente |
+| Tarjeta ARQ (resumen "Cycle End" PDF) | Listo: toma los servicios con precio en pesos; uno cobrado en dólares queda como duda |
+| ARQ (cuenta en pesos) | Sin lector: sólo tiene conversiones a dólares |
+| Brubank (estado de cuenta PDF) | Listo: toma los pagos a servicios conocidos |
+| Tarjeta de crédito Brubank (resumen PDF) | Listo: toma los pagos a servicios conocidos |
 
 ### Formato común
 

@@ -1,0 +1,29 @@
+Usuario De Prueba
+Calle Inventada 123
+Ciclo de facturación
+1 oct 6 oct 1 nov 11 nov 1 dic 9 dic
+Cierre anterior Vencimiento anterior Cierre actual Vencimiento actual Próximo cierre Próximo vencimiento
+Balance total pesos Balance total dólares
+$ 30.000,00 U$S 0,00
+Gastos en pesos Gastos en dólares Intereses Comisiones
+$ 30.000,00 U$S 0,00 $ 0,00 $ 0,00
+Saldo anterior Impuestos Pagos en pesos Pago en dólares
+$ 45.000,00 $ 0,00 $ 45.000,00 U$S 0,00
+Método de pago: pago total
+Pago mínimo de $ 3.000,00
+Límites
+Crédito $ 100.000 Adelanto $ 20.000
+Movimientos
+Tarjeta 1234 U Prueba Subtotal: U$S 0,00 $ 30.000,00
+Fecha #Ref Descripción Dólares Pesos
+2026-09-13 5000000001 Micro - Cuota 2 de 3 $ 20.000,00
+2026-10-20 5000000002 Spotify $ 4.000,00
+2026-10-25 5000000003 Pedidosya*Comida $ 6.000,00
+Cuotas a vencer
+Fecha Pesos
+2026-12 $ 20.000,00
+Pagos
+Fecha Valor
+2026-10-05 $ 45.000,00
+Total $ 45.000,00
+Brubank S.A.U. - C.U.I.T 30715899716 - IVA Inscripto

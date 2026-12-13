@@ -1,0 +1,36 @@
+PIER 5 S.A. DE C.V.
+Calle Inventada 123
+Credit Statement
+USUARIO DE PRUEBA Statement dates
+Calle Falsa 1 Start date Nov 1, 2026
+Ciudad Prueba
+End date Nov 30, 2026
+Payment limit date Dec 1, 2026
+Days in period 30
+Statement summary
+Amount in USD
+Opening balance $0.00
+Closing balance $20.57
+Repayments $20.00
+Available credit $50.00
+Transaction details
+USD
+Date Description Merchant Local Amount Exchange Rate Amount
+Nov 4, 2026 Card Payment Anthropic - Claude 20.00 USD 1.00 $ 20.00
+Nov 5, 2026 Repayment - 20.00 USD 1.00 $ 20.00
+Nov 8, 2026 Card Payment Netflix 19,999.00 ARS 1,544.32 $ 12.95
+GOOGLE *Juego de
+Nov 9, 2026 Card Payment 1,629.55 ARS 1,566.88 $ 1.04
+Cartas
+Nov 10, 2026 Card Payment Google One 7,460.05 ARS 1,544.52 $ 4.83
+Page 1 of 2
+
+USD
+Date Description Merchant Local Amount Exchange Rate Amount
+GOOGLE *YouTube
+Nov 20, 2026 Card Payment 2,800.00 ARS 1,600.00 $ 1.75
+Premium
+Page 2 of 2
+
+Costs information
+Total annual cost (CAT) 41.2%

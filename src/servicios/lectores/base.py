@@ -50,7 +50,7 @@ _PROVEEDORES = [
     (r"\bSpotify", Categoria.STREAMING, "Spotify"),
     (r"\bDisney", Categoria.STREAMING, "Disney+"),
     (r"\bYouTube", Categoria.STREAMING, "YouTube Premium"),
-    (r"\bGoogle", Categoria.ALMACENAMIENTO, "Google One"),
+    (r"\bGoogle One\b", Categoria.ALMACENAMIENTO, "Google One"),  # otro "GOOGLE *..." es Google Play
     (r"\*MELI\b", Categoria.OTRO, "Mercado Libre (MELI)"),
 ]
 

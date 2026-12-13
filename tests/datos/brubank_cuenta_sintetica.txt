@@ -1,0 +1,32 @@
+1 OCT 2026 al 31 OCT 2026
+Usuario De Prueba
+Calle Inventada 123
+Mi cuenta Resumen
+Tipo Caja de ahorro Saldo Inicial $ 100,00
+Moneda Pesos (ARS) Créditos $ 95.000,00
+CUIT 20000000001 Débitos $ 94.900,00
+Número 1000000001
+CBU 0000000000000000000001
+Saldo Final $ 200,00
+Movimientos
+Fecha #Ref Descripción Débito Crédito Saldo
+06-10-26 1000000001 De una cuenta tuya - MercadoPago - $ 50.000,00 $ 50.100,00
+06-10-26 1000000002 Pago de tarjeta de crédito $ 60.000,00 - - $ 9.900,00
+07-10-26 1000000003 De una cuenta tuya - Nación - $ 45.000,00 $ 35.100,00
+07-10-26 1000000004 SECHEEP $ 34.900,00 - $ 200,00
+
+1 OCT 2026 al 31 OCT 2026
+Usuario De Prueba
+Calle Inventada 123
+Mi cuenta Resumen
+Tipo Caja de ahorro Saldo Inicial U$S 0,00
+Moneda Dólar (USD) Créditos U$S 0,00
+CUIT 20000000001 Débitos U$S 0,00
+Número 1000000002
+CBU 0000000000000000000002
+Saldo Final U$S 0,00
+Sin Movimientos
+
+Ante cualquier consulta o reclamo respecto los servicios del banco puede comunicarse a
+través del chat de la aplicación o enviando un correo electrónico a ayuda@brubank.com.
+Brubank S.A.U. - C.U.I.T 30715899716 - IVA Inscripto
