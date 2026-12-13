@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Callable
 
 from servicios.fuentes.archivo import Documento
-from servicios.lectores.base import Duda, ResultadoLectura, servicio_por_comercio, texto_pdf
+from servicios.lectores.base import Duda, ResultadoLectura, ResumenTarjeta, porcentaje, servicio_por_comercio, texto_pdf
 from servicios.modelo import MedioPago, Pago
 from servicios.montos import parsear_monto
 
@@ -72,10 +72,49 @@ def leer_tarjeta(texto: str) -> ResultadoLectura:
         if (servicio := servicio_por_comercio(descripcion)) is not None:
             r.pagos.append(Pago(servicio, date(int(aaaa), int(mm), int(dd)), monto, MedioPago.TARJETA,
                                 referencia=ref))
+    if (resumen := _resumen_tarjeta(texto)) is not None:
+        r.resumenes.append(resumen)
     if suma != informado:
         r.dudas.append(Duda("gastos", f"Tarjeta Brubank: los gastos leídos suman {suma} pero el resumen "
                                       f"informa {informado}."))
     return r
+
+
+_MESES_CORTOS = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+
+
+def _resumen_tarjeta(texto: str) -> ResumenTarjeta | None:
+    """Total, mínimo, fechas, tasas y cuotas a vencer. El ciclo trae día y mes; el año sale de los
+    movimientos (la fecha más nueva con año completo)."""
+    ciclo = re.search(r"Ciclo de facturación\s*\n((?:\d{1,2} [a-z]{3} ?){6})", texto)
+    total = re.search(rf"Balance total pesos Balance total dólares\s*\$ ({_MONTO})(?: U\$S ({_MONTO}))?", texto)
+    if ciclo is None or total is None:
+        return None
+    fechas = [date(int(a), int(m), int(d)) for a, m, d in re.findall(r"(\d{4})-(\d\d)-(\d\d)", texto)]
+    partes = ciclo.group(1).split()
+
+    def no_antes_de(i: int, tope: date) -> date:
+        """La fecha i del ciclo (día y mes) en el primer año en que no queda antes de `tope`."""
+        f = date(tope.year, _MESES_CORTOS.index(partes[2 * i + 1]) + 1, int(partes[2 * i]))
+        return f if f >= tope else date(tope.year + 1, f.month, f.day)
+
+    cierre = no_antes_de(2, max(fechas) if fechas else date.today())
+    vencimiento = no_antes_de(3, cierre)
+    minimo = re.search(rf"Pago mínimo de \$ ({_MONTO})", texto)
+    fin = re.search(r"Intereses de financiación ([\d.]+)% [\d.]+% ([\d.]+)%", texto)
+    pun = re.search(r"Intereses punitorios ([\d.]+)%", texto)
+    cuotas = ()
+    bloque = re.search(r"Cuotas a vencer\s*\nFecha Pesos\s*\n((?:\d{4}-\d\d \$ [\d.,]+\s*\n?)+)", texto)
+    if bloque:
+        cuotas = tuple((date(int(a), int(m), 1), parsear_monto(v))
+                       for a, m, v in re.findall(rf"(\d{{4}})-(\d\d) \$ ({_MONTO})", bloque.group(1)))
+    usd = parsear_monto(total.group(2)) if total.group(2) else None
+    return ResumenTarjeta(
+        acreedor="Tarjeta Brubank", cierre=cierre, vencimiento=vencimiento, total=parsear_monto(total.group(1)),
+        minimo=None if minimo is None else parsear_monto(minimo.group(1)),
+        tna=None if fin is None else porcentaje(fin.group(1)), tem=None if fin is None else porcentaje(fin.group(2)),
+        tna_punitoria=None if pun is None else porcentaje(pun.group(1)), cuotas_a_vencer=cuotas,
+        total_usd=usd or None)
 
 
 class _LectorPdf:

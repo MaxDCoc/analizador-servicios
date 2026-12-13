@@ -85,3 +85,13 @@ def test_resumenes_reales_se_leen_sin_dudas(carpeta, lector):
     for doc in docs:
         assert lector().reconoce(doc), doc.ruta.name
         assert lector().leer(doc).dudas == [], doc.ruta.name
+
+
+def test_tarjeta_trae_lo_que_se_debe():
+    from servicios.lectores.brubank import leer_tarjeta
+    [r] = leer_tarjeta((DATOS / "brubank_tarjeta_sintetica.txt").read_text(encoding="utf-8")).resumenes
+    assert r.acreedor == "Tarjeta Brubank"
+    assert r.cierre == date(2026, 11, 1) and r.vencimiento == date(2026, 11, 11)
+    assert r.total == Decimal("30000.00") and r.minimo == Decimal("3000.00")
+    assert r.tna == Decimal("0.7") and r.tem == Decimal("0.057") and r.tna_punitoria == Decimal("0.35")
+    assert r.cuotas_a_vencer == ((date(2026, 12, 1), Decimal("20000.00")),)

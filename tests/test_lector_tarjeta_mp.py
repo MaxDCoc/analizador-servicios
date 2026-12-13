@@ -75,3 +75,17 @@ def test_resumenes_reales_se_leen_sin_dudas():
     for doc in docs:
         assert lector.reconoce(doc), doc.ruta.name
         assert lector.leer(doc).dudas == [], doc.ruta.name
+
+
+def test_resumen_trae_lo_que_se_debe():
+    [r] = leer_texto(_texto(), hoy=HOY).resumenes
+    assert r.acreedor == "Tarjeta Mercado Pago"
+    assert r.cierre == date(2026, 10, 5) and r.vencimiento == date(2026, 10, 13)
+    assert r.total == Decimal("59710.00") and r.minimo == Decimal("10000.00")
+    assert r.tna == Decimal("0.8") and r.tna_punitoria == Decimal("0.4")
+
+
+def test_resumen_sin_tasas_las_deja_vacias():
+    texto = _texto().split("Tasa de intereses punitorios")[0]
+    [r] = leer_texto(texto, hoy=HOY).resumenes
+    assert r.tna is None and r.tna_punitoria is None

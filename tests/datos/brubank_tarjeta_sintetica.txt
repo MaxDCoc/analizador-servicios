@@ -26,4 +26,8 @@ Pagos
 Fecha Valor
 2026-10-05 $ 45.000,00
 Total $ 45.000,00
+Tasas
+TNA TEA TEM CFTEA CFTNA
+Intereses de financiación 70.00% 96.00% 5.700% 120.00% 80.00%
+Intereses punitorios 35.00% 41.00% 2.900% 50.00% 42.00%
 Brubank S.A.U. - C.U.I.T 30715899716 - IVA Inscripto

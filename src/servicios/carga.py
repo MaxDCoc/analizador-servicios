@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass, field, replace
 
+from servicios.deudas.desde_resumen import actualizar_deuda_desde_resumen
 from servicios.fuentes.archivo import Documento
 from servicios.lectores.base import Duda, Lector
 from servicios.modelo import Factura, Pago
@@ -17,6 +18,7 @@ class ResultadoCarga:
     facturas: int = 0
     pagos: int = 0
     repetidas: int = 0
+    deudas: int = 0  # deudas de tarjeta creadas o puestas al día
     dudas: list[Duda] = field(default_factory=list)
 
 
@@ -44,6 +46,9 @@ def cargar(doc: Documento, repo: Repositorio, lectores: list[Lector]) -> Resulta
                     r.repetidas += 1
                 else:
                     r.pagos += 1
+            for resumen in lectura.resumenes:
+                avisos.extend(actualizar_deuda_desde_resumen(repo, resumen))
+                r.deudas += 1
             repo.registrar_documento(doc.hash, ruta)
     except Exception as e:  # el lector o el guardado fallaron: no queda nada a medias
         return ResultadoCarga(ruta, "error", lector.nombre,
