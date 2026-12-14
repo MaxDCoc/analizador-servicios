@@ -19,7 +19,6 @@ from pydantic import BaseModel
 from servicios import operaciones
 from servicios.analisis.aumento import ExplicacionAumento, ExplicacionPago
 from servicios.carga import cargar
-from servicios.configuracion import nivel_subsidio, ruta_base
 from servicios.deudas.rutas import registrar_rutas
 from servicios.fuentes.archivo import Documento
 from servicios.lectores import LECTORES
@@ -131,10 +130,9 @@ def crear_app(repo: Repositorio, nivel: str | None = None, hoy: date | None = No
 
 
 def main() -> None:
-    import uvicorn
+    from servicios.arranque import main as arrancar
 
-    # sólo en esta compu: el panel no queda expuesto a la red
-    uvicorn.run(crear_app(Repositorio(ruta_base()), nivel_subsidio()), host="127.0.0.1", port=8765)
+    arrancar()
 
 
 if __name__ == "__main__":
