@@ -152,6 +152,8 @@ export interface NuevaDeuda {
   dia_vencimiento?: number
 }
 
+export const URL_RESPALDO = '/api/respaldo'
+
 async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, init)
   const cuerpo = await r.json().catch(() => ({}))
@@ -185,6 +187,13 @@ export const api = {
     archivos.forEach((a) => fd.append('archivos', a))
     return pedir<{ resultados: ResultadoCarga[] }>('/api/documentos', { method: 'POST', body: fd })
       .then((r) => r.resultados)
+  },
+
+  modo: () => pedir<{ demo: boolean }>('/api/modo'),
+  restaurar: (archivo: File) => {
+    const fd = new FormData()
+    fd.append('archivo', archivo)
+    return pedir<{ restaurado: boolean }>(URL_RESPALDO, { method: 'POST', body: fd })
   },
 
   deudas: () => pedir<{ deudas: Deuda[]; progreso: Progreso }>('/api/deudas'),

@@ -1,10 +1,11 @@
 // Armazón del panel: pestañas Inicio, Deudas y Documentos, carga de archivos (arrastrando a cualquier lado),
 // tema claro/oscuro y avisos cortos abajo.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Deudas } from './Deudas'
 import { type DatosInicio, Inicio } from './Inicio'
 import { Logo } from './comun'
-import { NOMBRE_CATEGORIA, type ResultadoCarga, api } from './datos'
+import { NOMBRE_CATEGORIA, type ResultadoCarga, URL_RESPALDO, api } from './datos'
 
 type Vista = 'inicio' | 'deudas' | 'documentos'
 const VISTAS: [Vista, string][] = [['inicio', 'Inicio'], ['deudas', 'Deudas'], ['documentos', 'Documentos']]
@@ -24,6 +25,7 @@ export default function App() {
   const [resultados, setResultados] = useState<ResultadoCarga[] | null>(null)
   const [subiendo, setSubiendo] = useState(false)
   const [arrastrando, setArrastrando] = useState(false)
+  const [demo, setDemo] = useState(false)
   const selector = useRef<HTMLInputElement>(null)
   const profundidad = useRef(0)
 
@@ -50,6 +52,7 @@ export default function App() {
     }
   }, [])
   useEffect(() => { recargar() }, [recargar])
+  useEffect(() => { api.modo().then((m) => setDemo(m.demo)).catch(() => null) }, [])
 
   const ir = useCallback((v: Vista) => {
     const actual = VISTAS.findIndex(([x]) => x === vista), nueva = VISTAS.findIndex(([x]) => x === v)
@@ -90,6 +93,11 @@ export default function App() {
     >
       <a className="saltar" href="#contenido">Ir al contenido</a>
       <header className="barra">
+        {demo && (
+          <p className="franja-demo" role="status">
+            Estás viendo datos inventados. Para usar los tuyos, cerralo y abrilo sin --demo.
+          </p>
+        )}
         <div className="barra-in">
           <p className="marca"><b>$</b><span>Cuentas claras</span></p>
           <nav className="pestanas" aria-label="Secciones">
@@ -119,7 +127,8 @@ export default function App() {
               : <Inicio datos={datos} onCambio={recargar} irADeudas={() => ir('deudas')} />)}
             {vista === 'deudas' && <Deudas deudas={datos.deudas} onCambio={recargar} avisar={avisar} />}
             {vista === 'documentos' && (
-              <Documentos datos={datos} subiendo={subiendo} resultados={resultados} onElegir={() => selector.current?.click()} />
+              <Documentos datos={datos} subiendo={subiendo} resultados={resultados} onElegir={() => selector.current?.click()}
+                avisar={avisar} onCambio={recargar} />
             )}
           </div>
         )}
@@ -168,8 +177,9 @@ const ESTADO_CARGA: Record<ResultadoCarga['estado'], (r: ResultadoCarga) => stri
   error: () => 'No se pudo leer',
 }
 
-function Documentos({ datos, subiendo, resultados, onElegir }: {
+function Documentos({ datos, subiendo, resultados, onElegir, avisar, onCambio }: {
   datos: DatosInicio; subiendo: boolean; resultados: ResultadoCarga[] | null; onElegir: () => void
+  avisar: (texto: string) => void; onCambio: () => Promise<void>
 }) {
   const conDatos = datos.servicios.filter((s) => s.facturas || s.pagos)
   return (
@@ -228,7 +238,84 @@ function Documentos({ datos, subiendo, resultados, onElegir }: {
             </table>
           )}
       </section>
+
+      <TusDatos avisar={avisar} onCambio={onCambio} />
     </>
+  )
+}
+
+function TusDatos({ avisar, onCambio }: { avisar: (texto: string) => void; onCambio: () => Promise<void> }) {
+  const [elegida, setElegida] = useState<File | null>(null)
+  const [restaurando, setRestaurando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const selector = useRef<HTMLInputElement>(null)
+  const cancelar = useCallback(() => setElegida(null), [])
+
+  async function restaurar() {
+    if (!elegida) return
+    setRestaurando(true)
+    try {
+      await api.restaurar(elegida)
+      setElegida(null)
+      setError(null)
+      avisar('Listo, restauré la copia.')
+      await onCambio()
+    } catch (e) {
+      setElegida(null)
+      setError((e as Error).message)
+    } finally {
+      setRestaurando(false)
+    }
+  }
+
+  return (
+    <section className="caja leidos" aria-labelledby="tit-tus-datos">
+      <div className="caja-tit"><h2 id="tit-tus-datos">Tus datos</h2></div>
+      <p className="ayuda">
+        Bajate una copia de todo lo que cargaste y guardala donde quieras. Si cambiás de compu o algo se rompe, la
+        restaurás desde acá.
+      </p>
+      <div className="botones-datos">
+        <a className="boton" href={URL_RESPALDO} download>Descargar una copia</a>
+        <button className="boton claro" onClick={() => selector.current?.click()} disabled={restaurando}>
+          {restaurando ? 'Restaurando…' : 'Restaurar una copia'}
+        </button>
+      </div>
+      {error && <p className="marca-error error-datos" role="alert">{error}</p>}
+      <input ref={selector} type="file" accept=".db" hidden
+        onChange={(e) => { setError(null); setElegida(e.target.files?.[0] ?? null); e.target.value = '' }} />
+      {elegida && !restaurando && (
+        <Confirmar archivo={elegida.name} onSi={restaurar} onNo={cancelar} />
+      )}
+    </section>
+  )
+}
+
+function Confirmar({ archivo, onSi, onNo }: { archivo: string; onSi: () => void; onNo: () => void }) {
+  const no = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const anterior = document.activeElement as HTMLElement | null
+    no.current?.focus()
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') onNo() }
+    window.addEventListener('keydown', tecla)
+    return () => { window.removeEventListener('keydown', tecla); anterior?.focus() }
+  }, [onNo])
+  return createPortal(
+    <div className="carta" onClick={onNo}>
+      <div className="carta-in confirmar" role="alertdialog" aria-modal="true" aria-labelledby="tit-confirmar"
+        aria-describedby="txt-confirmar" onClick={(e) => e.stopPropagation()}>
+        <h2 id="tit-confirmar">¿Restaurar {archivo}?</h2>
+        <p id="txt-confirmar">
+          Esto reemplaza todo lo que tenés cargado por lo de la copia. Lo que tenés ahora queda guardado al lado, por
+          las dudas.
+        </p>
+        <div className="form"><div className="pie">
+          <button ref={no} className="boton claro" onClick={onNo}>Cancelar</button>
+          <button className="boton" onClick={onSi}>Restaurar</button>
+        </div></div>
+      </div>
+    </div>,
+    document.body,
   )
 }
 
