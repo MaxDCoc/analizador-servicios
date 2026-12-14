@@ -19,6 +19,16 @@ def test_la_demo_carga_servicios_deudas_y_presupuesto(repo):
     assert operaciones.buscar_problemas(repo, hoy=HOY)
 
 
+@pytest.mark.parametrize("hoy", [HOY, date(2027, 3, 31)])
+def test_la_demo_no_inventa_periodos_raros_ni_avisos_repetidos(repo, hoy):
+    sembrar_demo(repo, hoy)
+    hallazgos = operaciones.buscar_problemas(repo, hoy=hoy)
+    assert "periodo_irregular" not in [h.tipo for h in hallazgos]
+    descripciones = [h.descripcion for h in hallazgos]
+    assert len(descripciones) == len(set(descripciones)), descripciones
+    assert [h.tipo for h in hallazgos if h.gravedad.value == "probable_error"] == ["cobro_duplicado"]
+
+
 def test_la_demo_arma_un_plan(repo):
     sembrar_demo(repo, HOY)
     r = operaciones_deudas.plan_de_deudas(repo, hoy=HOY)

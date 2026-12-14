@@ -8,11 +8,8 @@ from datetime import date, timedelta
 from decimal import Decimal as D
 
 from servicios.deudas.modelo import Deuda, OrigenTasa, TipoDeuda
-from servicios.deudas.operaciones import MESES
 from servicios.deudas.presupuesto import ConfigPresupuesto, GastoPresupuesto
-from servicios.modelo import (
-    Categoria, Concepto, Consumo, Factura, Gravedad, Hallazgo, Lectura, MedioPago, Pago, Servicio, TipoConcepto,
-)
+from servicios.modelo import Categoria, Concepto, Consumo, Factura, Lectura, MedioPago, Pago, Servicio, TipoConcepto
 from servicios.repositorio import Repositorio
 
 
@@ -20,6 +17,10 @@ def _mes(hoy: date, atras: int, dia: int = 1) -> date:
     """El día `dia` del mes que está `atras` meses antes del de `hoy` (todos los días usados son <= 28)."""
     total = hoy.year * 12 + hoy.month - 1 - atras
     return date(total // 12, total % 12 + 1, dia)
+
+
+def _fin_de_mes(hoy: date, atras: int) -> date:
+    return _mes(hoy, atras - 1) - timedelta(days=1)
 
 
 def _vence_en(hoy: date, dias: int) -> int:
@@ -39,7 +40,7 @@ def sembrar_demo(repo: Repositorio, hoy: date) -> None:
         fijo = D(4120)
         impuestos = (D(total) * D("0.21")).quantize(D(1))
         repo.guardar_factura(Factura(
-            luz, _mes(hoy, atras), _mes(hoy, atras, 28), _mes(hoy, atras, 28), _mes(hoy, atras - 1, 12), D(total),
+            luz, _mes(hoy, atras), _fin_de_mes(hoy, atras), _fin_de_mes(hoy, atras), _mes(hoy, atras - 1, 12), D(total),
             (Concepto("Cargo fijo", TipoConcepto.CARGO_FIJO, fijo),
              Concepto("Energía", TipoConcepto.CONSUMO, D(total) - fijo - impuestos),
              Concepto("IVA", TipoConcepto.IMPUESTO, impuestos)),
@@ -49,7 +50,7 @@ def sembrar_demo(repo: Repositorio, hoy: date) -> None:
     for desde, total in [(5, 12450), (3, 12450)]:
         hasta = desde - 1
         repo.guardar_factura(Factura(
-            agua, _mes(hoy, desde), _mes(hoy, hasta, 28), _mes(hoy, hasta, 28), _mes(hoy, hasta - 1, 10), D(total),
+            agua, _mes(hoy, desde), _fin_de_mes(hoy, hasta), _fin_de_mes(hoy, hasta), _mes(hoy, hasta - 1, 10), D(total),
             (Concepto("Servicio de agua", TipoConcepto.CARGO_FIJO, D(total)),)))
 
     for i, (atras, monto) in enumerate([(5, 18990), (4, 18990), (3, 18990), (2, 21490), (1, 21490)]):
@@ -58,20 +59,9 @@ def sembrar_demo(repo: Repositorio, hoy: date) -> None:
         repo.guardar_pago(Pago(net, _mes(hoy, atras, 14), D(monto), MedioPago.MERCADO_PAGO, referencia=f"DEMO-N{i}"))
     for i, atras in enumerate([3, 2, 1]):
         repo.guardar_pago(Pago(nube, _mes(hoy, atras, 3), D(2399), MedioPago.MERCADO_PAGO, referencia=f"DEMO-G{i}"))
-
-    mes_pasado = MESES[_mes(hoy, 1).month - 1]
-    repo.guardar_hallazgo(Hallazgo(
-        "aumento_sin_consumo", Gravedad.PARA_REVISAR,
-        f"La luz de {mes_pasado} subió $ 7.755 contra el mes anterior, pero consumiste casi lo mismo "
-        "(405 kWh contra 400).",
-        {}, "demo-luz"))
-    repo.guardar_hallazgo(Hallazgo(
-        "aumento_suscripcion", Gravedad.PARA_REVISAR, "Netflix pasó de $ 9.999 a $ 11.999 por mes (+20%).",
-        {}, "demo-netflix"))
-    repo.guardar_hallazgo(Hallazgo(
-        "recargo_mora", Gravedad.PROBABLE_ERROR,
-        "La boleta de agua trae un recargo por mora, pero el pago anterior figura a término.",
-        {}, "demo-agua-mora"))
+    # el mes pasado, Google One cobró dos veces el mismo día: el análisis lo marca como probable error
+    repo.guardar_pago(Pago(nube, _mes(hoy, 1, 3), D(2399), MedioPago.MERCADO_PAGO, referencia="DEMO-G-DOBLE"))
+    # los demás avisos (aumentos de luz y de suscripciones) los encuentra el análisis solo, con estos datos
 
     repo.guardar_deuda(Deuda("Tarjeta Naranja X", TipoDeuda.TARJETA, D(412300), tna=D("0.96"),
                              tasa_origen=OrigenTasa.RESUMEN, pago_minimo=D(41800),
