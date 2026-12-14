@@ -1,8 +1,9 @@
 [project]
 name = "analizador-servicios"
 version = "0.1.0"
-description = "Server MCP que analiza tus facturas de servicios: por qué subieron y qué puede estar mal."
+description = "Analiza tus boletas de servicios y resúmenes de tarjeta, y te arma un plan para salir de deudas, todo en tu compu."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.0",
