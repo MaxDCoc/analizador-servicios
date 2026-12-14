@@ -9,11 +9,13 @@ from pathlib import Path
 
 import os
 import tempfile
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel
 
 from servicios import operaciones
@@ -25,6 +27,11 @@ from servicios.lectores import LECTORES
 from servicios.modelo import EstadoHallazgo
 from servicios.repositorio import Repositorio
 from servicios.serializar import a_json
+
+# El panel sólo atiende en esta compu. Con estos nombres se cierra la puerta a otro sitio que apunte su dominio
+# a 127.0.0.1 para leer tus datos, y a una página ajena que intente cambiarlos mientras el panel está abierto.
+NOMBRES_LOCALES = ["127.0.0.1", "localhost"]
+METODOS_QUE_LEEN = {"GET", "HEAD", "OPTIONS"}
 
 PAGINA = Path(__file__).resolve().parents[2] / "web" / "dist"
 LIMITE_RESPALDO = 200 * 1024 * 1024  # bytes
@@ -43,6 +50,15 @@ class CambioEstado(BaseModel):
 def crear_app(repo: Repositorio, nivel: str | None = None, hoy: date | None = None,
               pagina: Path | None = None, demo: bool = False) -> FastAPI:
     app = FastAPI(title="Analizador de servicios", docs_url=None, redoc_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=NOMBRES_LOCALES)
+
+    @app.middleware("http")
+    async def _solo_desde_el_panel(request: Request, siguiente):
+        origen = request.headers.get("origin")
+        if request.method not in METODOS_QUE_LEEN and origen is not None \
+                and urlsplit(origen).hostname not in NOMBRES_LOCALES:
+            return JSONResponse({"error": "Ese pedido no viene del panel."}, status_code=403)
+        return await siguiente(request)
 
     @app.exception_handler(KeyError)
     async def _no_existe(_: Request, e: KeyError):

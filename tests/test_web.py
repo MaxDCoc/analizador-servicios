@@ -13,7 +13,7 @@ DATOS = Path(__file__).parent / "datos"
 
 @pytest.fixture
 def cliente(repo):
-    return TestClient(crear_app(repo, hoy=date(2026, 12, 12)))
+    return TestClient(crear_app(repo, hoy=date(2026, 12, 12)), base_url="http://127.0.0.1")
 
 
 def _con_datos(repo):

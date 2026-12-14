@@ -482,6 +482,15 @@ def _copiar_a(self, destino: Path) -> None:
         con.close()
 
 
+def _ruta_libre_para_lo_anterior(ruta: Path) -> Path:
+    """Un nombre nuevo para cada restauración, con fecha y hora: nunca pisa una copia previa."""
+    base = f"{ruta.stem}.antes-de-restaurar-{datetime.now():%Y-%m-%d-%H%M%S}"
+    candidata, n = ruta.with_name(f"{base}.db"), 2
+    while candidata.exists():
+        candidata, n = ruta.with_name(f"{base}-{n}.db"), n + 1
+    return candidata
+
+
 def _restaurar_desde(self, origen: Path) -> Path:
     """Reemplaza todo el contenido por el de `origen`. Antes guarda lo actual al lado y devuelve esa ruta.
 
@@ -499,8 +508,7 @@ def _restaurar_desde(self, origen: Path) -> Path:
             valida = False
         if not valida:
             raise ValueError(NO_ES_COPIA)
-        antes = self.ruta.with_name(f"{self.ruta.stem}.antes-de-restaurar.db")
-        antes.unlink(missing_ok=True)
+        antes = _ruta_libre_para_lo_anterior(self.ruta)
         _copiar_a(self, antes)
         copia.backup(self._con)
         self._con.executescript(ESQUEMA)

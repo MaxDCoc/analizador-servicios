@@ -16,7 +16,7 @@ def ruta_base() -> Path:
 def ruta_demo() -> Path:
     """La base del modo demo: al lado de la real, con otro nombre, para no pisarla nunca."""
     base = ruta_base()
-    return base.with_name("demo.db" if base.name != "demo.db" else "demo-inventada.db")
+    return base.with_name("demo.db" if base.name.casefold() != "demo.db" else "demo-inventada.db")
 
 
 def nivel_subsidio() -> str | None:

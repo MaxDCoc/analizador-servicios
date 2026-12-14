@@ -55,3 +55,9 @@ def test_la_demo_nunca_cae_en_la_base_real(monkeypatch, tmp_path):
     monkeypatch.delenv("SERVICIOS_DB")
     assert ruta_demo() != ruta_base()
     assert ruta_demo().parent == ruta_base().parent and ruta_demo().name == "demo.db"
+
+
+@pytest.mark.parametrize("nombre", ["demo.db", "Demo.db", "DEMO.DB"])
+def test_la_demo_no_pisa_una_base_real_llamada_demo_en_otra_mayuscula(monkeypatch, tmp_path, nombre):
+    monkeypatch.setenv("SERVICIOS_DB", str(tmp_path / nombre))
+    assert ruta_demo().name.casefold() != nombre.casefold()
