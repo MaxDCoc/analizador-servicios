@@ -7,8 +7,12 @@ guardan en la misma base local; el archivo en sí no se copia a ningún lado.
 from datetime import date
 from pathlib import Path
 
+import os
+import tempfile
+
 from fastapi import FastAPI, File, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -24,6 +28,13 @@ from servicios.repositorio import Repositorio
 from servicios.serializar import a_json
 
 PAGINA = Path(__file__).resolve().parents[2] / "web" / "dist"
+LIMITE_RESPALDO = 200 * 1024 * 1024  # bytes
+
+
+def _temporal() -> Path:
+    fd, nombre = tempfile.mkstemp(suffix=".db")
+    os.close(fd)
+    return Path(nombre)
 
 
 class CambioEstado(BaseModel):
@@ -31,7 +42,7 @@ class CambioEstado(BaseModel):
 
 
 def crear_app(repo: Repositorio, nivel: str | None = None, hoy: date | None = None,
-              pagina: Path | None = None) -> FastAPI:
+              pagina: Path | None = None, demo: bool = False) -> FastAPI:
     app = FastAPI(title="Analizador de servicios", docs_url=None, redoc_url=None)
 
     @app.exception_handler(KeyError)
@@ -85,6 +96,31 @@ def crear_app(repo: Repositorio, nivel: str | None = None, hoy: date | None = No
             doc = Documento(Path(a.filename or "documento"), await a.read())
             resultados.append(a_json(cargar(doc, repo, LECTORES)))
         return {"resultados": resultados}
+
+    @app.get("/api/modo")
+    def modo():
+        return {"demo": demo}
+
+    @app.get("/api/respaldo")
+    def descargar_respaldo():
+        copia = _temporal()
+        repo.copiar_a(copia)
+        nombre = f"cuentas-claras-{(hoy or date.today()):%Y-%m-%d}.db"
+        return FileResponse(copia, filename=nombre, media_type="application/octet-stream",
+                            background=BackgroundTask(copia.unlink, missing_ok=True))
+
+    @app.post("/api/respaldo")
+    async def restaurar_respaldo(archivo: UploadFile = File(...)):
+        contenido = await archivo.read(LIMITE_RESPALDO + 1)
+        if len(contenido) > LIMITE_RESPALDO:
+            raise ValueError("El archivo es demasiado grande para ser una copia (el máximo es 200 MB).")
+        subida = _temporal()
+        try:
+            subida.write_bytes(contenido)
+            repo.restaurar_desde(subida)
+        finally:
+            subida.unlink(missing_ok=True)
+        return {"restaurado": True}
 
     registrar_rutas(app, repo, hoy)
 

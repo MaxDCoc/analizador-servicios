@@ -84,7 +84,8 @@ def _bloqueado(metodo):
 
 class Repositorio:
     def __init__(self, ruta: Path, usuario_id: int = 1):
-        Path(ruta).parent.mkdir(parents=True, exist_ok=True)
+        self.ruta = Path(ruta)
+        self.ruta.parent.mkdir(parents=True, exist_ok=True)
         self._con = sqlite3.connect(ruta, check_same_thread=False)
         self._con.row_factory = sqlite3.Row
         self._con.executescript(ESQUEMA)
@@ -468,7 +469,50 @@ class Repositorio:
                 "fecha_fin": None if f["fecha_fin"] is None else date.fromisoformat(f["fecha_fin"])}
 
 
-for _nombre in ("obtener_o_crear_servicio", "servicios", "servicio", "documento_cargado", "registrar_documento",
+TABLAS_MINIMAS = {"servicios", "facturas", "pagos"}
+NO_ES_COPIA = "Ese archivo no es una copia de Cuentas claras."
+
+
+def _copiar_a(self, destino: Path) -> None:
+    """Copia consistente de toda la base, aunque haya otra operación en curso."""
+    con = sqlite3.connect(destino)
+    try:
+        self._con.backup(con)
+    finally:
+        con.close()
+
+
+def _restaurar_desde(self, origen: Path) -> Path:
+    """Reemplaza todo el contenido por el de `origen`. Antes guarda lo actual al lado y devuelve esa ruta.
+
+    No reemplaza el archivo (está abierto, y en Windows no se puede): copia el contenido sobre la conexión.
+    """
+    try:
+        copia = sqlite3.connect(f"{Path(origen).resolve().as_uri()}?mode=ro", uri=True)
+    except sqlite3.Error:
+        raise ValueError(NO_ES_COPIA) from None
+    try:
+        try:
+            valida = all("usuario_id" in {c[1] for c in copia.execute(f"PRAGMA table_info({t})")}
+                         for t in TABLAS_MINIMAS)
+        except sqlite3.DatabaseError:
+            valida = False
+        if not valida:
+            raise ValueError(NO_ES_COPIA)
+        antes = self.ruta.with_name(f"{self.ruta.stem}.antes-de-restaurar.db")
+        antes.unlink(missing_ok=True)
+        _copiar_a(self, antes)
+        copia.backup(self._con)
+        self._con.executescript(ESQUEMA)
+        return antes
+    finally:
+        copia.close()
+
+
+Repositorio.copiar_a = _copiar_a
+Repositorio.restaurar_desde = _restaurar_desde
+
+for _nombre in ("copiar_a", "restaurar_desde", "obtener_o_crear_servicio", "servicios", "servicio", "documento_cargado", "registrar_documento",
                 "guardar_factura", "factura_del_periodo", "facturas", "guardar_pago", "pagos",
                 "guardar_gasto_manual", "gastos_manuales", "guardar_hallazgo", "hallazgos", "hallazgo",
                 "marcar_hallazgo", "guardar_deuda", "deudas", "deuda", "deuda_de_acreedor",
